@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マインドマップツール</title>
+<style>
+  :root {
+    --accent: #3E6B63;
+    --ink: #23282B;
+    --bg: #F6F6F2;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .mm-root {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  .mm-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E7E7E1;
+    flex-wrap: wrap;
+  }
+  #titleInput {
+    font-size: 18px;
+    font-weight: 600;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    padding: 4px 2px;
+    border-bottom: 2px solid transparent;
+    min-width: 160px;
+    flex: 1;
+    font-family: inherit;
+  }
+  #titleInput:focus { border-bottom: 2px solid var(--accent); }
+  .mm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mm-btn {
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #D7D7D0;
+    background: #FFFFFF;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .mm-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .mm-btn.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .mm-btn.primary:hover { opacity: 0.9; color: #FFFFFF; }
+  .mm-btn.danger { color: #9A4A44; border-color: #E3C7C4; }
+  .mm-canvas {
+    position: relative;
+    flex: 1;
+    overflow: auto;
+    background-color: var(--bg);
+    background-image: radial-gradient(#DBDBD3 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .mm-canvas-inner {
+    position: relative;
+    width: 2400px;
+    height: 1600px;
+  }
+  .mm-node {
+    position: absolute;
+    width: 160px;
+    min-height: 56px;
+    border-radius: 10px;
+    border: 2px solid rgba(35,40,43,0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    cursor: grab;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    user-select: none;
+  }
+  .mm-node.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(62,107,99,0.15); }
+  .mm-node-text { word-break: break-word; line-height: 1.35; }
+  .mm-node-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .mm-handle {
+    position: absolute;
+    right: -7px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    cursor: crosshair;
+    transition: opacity 0.15s;
+    border: 2px solid #FFFFFF;
+  }
+  .mm-node:hover .mm-handle { opacity: 1; }
+  .mm-edge-hit { stroke: transparent; stroke-width: 14; fill: none; cursor: pointer; pointer-events: stroke; }
+  .mm-edge { stroke: #ADB3A8; stroke-width: 2; fill: none; }
+  .mm-inspector {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: #FFFFFF;
+    border: 1px solid #E2E2DC;
+    border-radius: 10px;
+    padding: 12px;
+    width: 200px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    display: none;
+  }
+  .mm-inspector-label { font-size: 11px; color: #7A7F78; margin-bottom: 6px; }
+  .mm-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .mm-swatch {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.12); cursor: pointer;
+  }
+  .mm-swatch.active { box-shadow: 0 0 0 2px var(--accent); }
+  .mm-hint {
+    font-size: 11px; color: #9A9F96;
+    padding: 8px 18px; background: #FFFFFF; border-top: 1px solid #E7E7E1;
+  }
+</style>
+</head>
+<body>
+<div class="mm-root">
+  <div class="mm-header">
+    <input id="titleInput" value="無題のマインドマップ" placeholder="無題のマインドマップ">
+    <div class="mm-actions">
+      <button class="mm-btn primary" id="addBtn">+ ノード追加</button>
+      <button class="mm-btn" id="exportBtn">エクスポート</button>
+      <button class="mm-btn" id="importBtn">インポート</button>
+      <input type="file" id="fileInput" accept="application/json" style="display:none">
+      <button class="mm-btn danger" id="resetBtn">リセット</button>
+    </div>
+  </div>
+
+  <div class="mm-canvas" id="canvas">
+    <div class="mm-canvas-inner" id="canvasInner">
+      <svg id="svg" width="2400" height="1600" style="position:absolute; top:0; left:0; pointer-events:none;"></svg>
+    </div>
+    <div class="mm-inspector" id="inspector">
+      <div class="mm-inspector-label">色を変更</div>
+      <div class="mm-swatches" id="swatches"></div>
+      <button class="mm-btn danger" style="width:100%" id="deleteBtn">このノードを削除</button>
+    </div>
+  </div>
+
+  <div class="mm-hint">ノードを選択してEnter(または+ノード追加)で枝分かれ ・ キャンバスのダブルクリックで単独ノード追加 ・ ドラッグで移動 ・ ノード右の丸をドラッグして手動接続 ・ 線をクリックで接続解除</div>
+</div>
+
+<script>
+const NODE_W = 160, NODE_H = 56, ACCENT = "#3E6B63";
+const COLORS = [
+  { name: "ホワイト", value: "#FFFFFF" },
+  { name: "ストーン", value: "#F1EDE4" },
+  { name: "セージ", value: "#C9DECB" },
+  { name: "スカイ", value: "#C6D9EA" },
+  { name: "サンド", value: "#EAD9B2" },
+  { name: "ローズ", value: "#E7C9C9" },
+  { name: "ラベンダー", value: "#D7CAE6" },
+];
+
+let nodes = [{ id: "n0", x: 560, y: 320, text: "中心テーマ", color: "#FFFFFF" }];
+let edges = [];
+let idCounter = 1;
+let selectedId = null;
+let editingId = null;
+let dragging = null;      // {id, dx, dy}
+let connecting = null;    // {from, x, y}
+let resetArmed = false;
+
+const canvas = document.getElementById("canvas");
+const canvasInner = document.getElementById("canvasInner");
+const svg = document.getElementById("svg");
+const titleInput = document.getElementById("titleInput");
+const inspector = document.getElementById("inspector");
+const swatchesEl = document.getElementById("swatches");
+const fileInput = document.getElementById("fileInput");
+const resetBtn = document.getElementById("resetBtn");
+
+function nextId() { return "n" + (idCounter++); }
+
+function getCanvasPoint(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: e.clientX - rect.left + canvas.scrollLeft,
+    y: e.clientY - rect.top + canvas.scrollTop,
+  };
+}
+
+function curvePath(a, b) {
+  const ax = a.x + NODE_W / 2, ay = a.y + NODE_H / 2;
+  const bx = b.x + NODE_W / 2, by = b.y + NODE_H / 2;
+  const mx = (ax + bx) / 2, my = (ay + by) / 2;
+  const dx = bx - ax, dy = by - ay;
+  const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+  const nx = -dy / dist, ny = dx / dist;
+  const bend = Math.min(dist * 0.18, 60);
+  const cx = mx + nx * bend, cy = my + ny * bend;
+  return `M ${ax} ${ay} Q ${cx} ${cy} ${bx} ${by}`;
+}
+
+function nodeAtPoint(p) {
+  return nodes.find(n => p.x >= n.x && p.x <= n.x + NODE_W && p.y >= n.y && p.y <= n.y + NODE_H);
+}
+
+function updateEdges() {
+  let svgContent = "";
+  edges.forEach(ed => {
+    const a = nodes.find(n => n.id === ed.from);
+    const b = nodes.find(n => n.id === ed.to);
+    if (!a || !b) return;
+    const d = curvePath(a, b);
+    svgContent += `<g><path class="mm-edge-hit" data-edge="${ed.id}" d="${d}"></path><path class="mm-edge" d="${d}"></path></g>`;
+  });
+  if (connecting) {
+    const a = nodes.find(n => n.id === connecting.from);
+    if (a) {
+      const d = curvePath(a, { x: connecting.x - NODE_W / 2, y: connecting.y - NODE_H / 2 });
+      svgContent += `<path d="${d}" stroke="${ACCENT}" stroke-width="2" stroke-dasharray="6 5" fill="none"></path>`;
+    }
+  }
+  svg.innerHTML = svgContent;
+  svg.querySelectorAll(".mm-edge-hit").forEach(path => {
+    path.addEventListener("click", () => {
+      edges = edges.filter(x => x.id !== path.dataset.edge);
+      updateEdges();
+    });
+  });
+}
+
+function updateSelection() {
+  canvasInner.querySelectorAll(".mm-node").forEach(el => {
+    el.classList.toggle("selected", el.dataset.nodeId === selectedId);
+  });
+}
+
+function updateInspector() {
+  const selNode = nodes.find(n => n.id === selectedId);
+  if (selNode) {
+    inspector.style.display = "block";
+    swatchesEl.innerHTML = "";
+    COLORS.forEach(c => {
+      const sw = document.createElement("div");
+      sw.className = "mm-swatch" + (selNode.color === c.value ? " active" : "");
+      sw.style.background = c.value;
+      sw.title = c.name;
+      sw.addEventListener("click", () => {
+        selNode.color = c.value;
+        const el = canvasInner.querySelector(`.mm-node[data-node-id="${selNode.id}"]`);
+        if (el) el.style.background = c.value;
+        updateInspector();
+      });
+      swatchesEl.appendChild(sw);
+    });
+  } else {
+    inspector.style.display = "none";
+  }
+}
+
+function renderNodes() {
+  canvasInner.querySelectorAll(".mm-node").forEach(el => el.remove());
+  nodes.forEach(node => {
+    const div = document.createElement("div");
+    div.className = "mm-node" + (selectedId === node.id ? " selected" : "");
+    div.style.left = node.x + "px";
+    div.style.top = node.y + "px";
+    div.style.background = node.color;
+    div.dataset.nodeId = node.id;
+
+    if (editingId === node.id) {
+      const input = document.createElement("input");
+      input.className = "mm-node-input";
+      input.value = node.text;
+      div.appendChild(input);
+      canvasInner.appendChild(div);
+      input.focus();
+      input.select();
+      input.addEventListener("mousedown", e => e.stopPropagation());
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") input.blur();
+        if (e.key === "Escape") { editingId = null; render(); }
+      });
+      input.addEventListener("blur", () => {
+        node.text = input.value || node.text;
+        editingId = null;
+        render();
+      });
+    } else {
+      const span = document.createElement("span");
+      span.className = "mm-node-text";
+      span.textContent = node.text;
+      div.appendChild(span);
+      canvasInner.appendChild(div);
+    }
+
+    const handle = document.createElement("div");
+    handle.className = "mm-handle";
+    handle.addEventListener("mousedown", e => {
+      e.stopPropagation();
+      const p = getCanvasPoint(e);
+      connecting = { from: node.id, x: p.x, y: p.y };
+    });
+    div.appendChild(handle);
+
+    div.addEventListener("mousedown", e => {
+      if (e.target === handle) return;
+      e.stopPropagation();
+      if (editingId === node.id) return;
+      const p = getCanvasPoint(e);
+      dragging = { id: node.id, dx: p.x - node.x, dy: p.y - node.y };
+      if (selectedId !== node.id) {
+        selectedId = node.id;
+        updateSelection();
+        updateInspector();
+      }
+    });
+    div.addEventListener("dblclick", e => {
+      e.stopPropagation();
+      selectedId = node.id;
+      editingId = node.id;
+      render();
+    });
+  });
+}
+
+function render() {
+  renderNodes();
+  updateEdges();
+  updateInspector();
+}
+
+canvas.addEventListener("dblclick", e => {
+  if (e.target !== canvas && e.target !== canvasInner) return;
+  const p = getCanvasPoint(e);
+  const id = nextId();
+  nodes.push({ id, x: p.x - NODE_W / 2, y: p.y - NODE_H / 2, text: "新しいアイデア", color: "#FFFFFF" });
+  selectedId = id;
+  editingId = id;
+  render();
+});
+
+canvas.addEventListener("mousedown", e => {
+  if (e.target === canvas || e.target === canvasInner) {
+    if (selectedId !== null) {
+      selectedId = null;
+      updateSelection();
+      updateInspector();
+    }
+  }
+});
+
+canvas.addEventListener("mousemove", e => {
+  if (dragging) {
+    const p = getCanvasPoint(e);
+    const node = nodes.find(n => n.id === dragging.id);
+    if (node) {
+      node.x = p.x - dragging.dx;
+      node.y = p.y - dragging.dy;
+      const el = canvasInner.querySelector(`.mm-node[data-node-id="${node.id}"]`);
+      if (el) { el.style.left = node.x + "px"; el.style.top = node.y + "px"; }
+      updateEdges();
+    }
+  } else if (connecting) {
+    const p = getCanvasPoint(e);
+    connecting.x = p.x;
+    connecting.y = p.y;
+    updateEdges();
+  }
+});
+
+canvas.addEventListener("mouseup", e => {
+  if (connecting) {
+    const p = getCanvasPoint(e);
+    const target = nodeAtPoint(p);
+    if (target && target.id !== connecting.from) {
+      const exists = edges.some(ed =>
+        (ed.from === connecting.from && ed.to === target.id) ||
+        (ed.from === target.id && ed.to === connecting.from)
+      );
+      if (!exists) {
+        edges.push({ id: `e${connecting.from}-${target.id}-${Date.now()}`, from: connecting.from, to: target.id });
+      }
+    }
+    connecting = null;
+    updateEdges();
+  }
+  dragging = null;
+});
+
+canvas.addEventListener("mouseleave", () => {
+  dragging = null;
+  connecting = null;
+  updateEdges();
+});
+
+document.getElementById("deleteBtn").addEventListener("click", () => {
+  if (!selectedId) return;
+  nodes = nodes.filter(n => n.id !== selectedId);
+  edges = edges.filter(ed => ed.from !== selectedId && ed.to !== selectedId);
+  selectedId = null;
+  editingId = null;
+  render();
+});
+
+function addStandaloneNode() {
+  const x = canvas.scrollLeft + 300 + Math.random() * 120;
+  const y = canvas.scrollTop + 200 + Math.random() * 120;
+  const id = nextId();
+  nodes.push({ id, x, y, text: "新しいアイデア", color: "#FFFFFF" });
+  selectedId = id;
+  editingId = id;
+  render();
+}
+
+function addChildNode(parentId) {
+  const parent = nodes.find(n => n.id === parentId);
+  if (!parent) { addStandaloneNode(); return; }
+  const childCount = edges.filter(ed => ed.from === parentId || ed.to === parentId).length;
+  const angle = (childCount * 47) % 360;
+  const radius = 200;
+  const rad = angle * Math.PI / 180;
+  const x = parent.x + Math.cos(rad) * radius;
+  const y = parent.y + Math.sin(rad) * radius;
+  const id = nextId();
+  nodes.push({ id, x, y, text: "新しいアイデア", color: parent.color });
+  edges.push({ id: `e${parentId}-${id}-${Date.now()}`, from: parentId, to: id });
+  selectedId = id;
+  editingId = id;
+  render();
+}
+
+document.getElementById("addBtn").addEventListener("click", () => {
+  if (selectedId) addChildNode(selectedId);
+  else addStandaloneNode();
+});
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const data = JSON.stringify({ title: titleInput.value, nodes, edges }, null, 2);
+  const blob = new Blob([data], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safeName = (titleInput.value || "mindmap").replace(/[\\/:*?"<>|]+/g, "").trim() || "mindmap";
+  a.href = url;
+  a.download = `${safeName}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("importBtn").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (Array.isArray(data.nodes)) {
+        nodes = data.nodes;
+        edges = Array.isArray(data.edges) ? data.edges : [];
+        titleInput.value = typeof data.title === "string" ? data.title : "無題のマインドマップ";
+        selectedId = null;
+        editingId = null;
+        idCounter = data.nodes.reduce((m, n) => {
+          const match = /^n(\d+)/.exec(n.id || "");
+          return match ? Math.max(m, parseInt(match[1], 10) + 1) : m;
+        }, 1);
+        render();
+      }
+    } catch (err) {
+      alert("JSONファイルの読み込みに失敗しました");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+resetBtn.addEventListener("click", () => {
+  if (!resetArmed) {
+    resetArmed = true;
+    resetBtn.textContent = "本当に削除しますか?";
+    setTimeout(() => {
+      resetArmed = false;
+      resetBtn.textContent = "リセット";
+    }, 3000);
+    return;
+  }
+  nodes = [];
+  edges = [];
+  selectedId = null;
+  editingId = null;
+  resetArmed = false;
+  resetBtn.textContent = "リセット";
+  render();
+});
+
+window.addEventListener("keydown", e => {
+  if (editingId) return;
+  if (document.activeElement === titleInput) return;
+  if ((e.key === "Delete" || e.key === "Backspace") && selectedId) {
+    e.preventDefault();
+    document.getElementById("deleteBtn").click();
+  } else if ((e.key === "Enter" || e.key === "Tab") && selectedId) {
+    e.preventDefault();
+    addChildNode(selectedId);
+  } else if (e.key === "Escape") {
+    selectedId = null;
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
