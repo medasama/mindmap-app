@@ -97,6 +97,11 @@
   /* 詳細パネル */
   .insp { position:absolute; top:12px; right:12px; width:260px; background:#fff; border:1px solid #E2E2DC; border-radius:10px; padding:12px; box-shadow:0 4px 14px rgba(0,0,0,.08); display:none; max-height:calc(100% - 24px); overflow:auto; z-index:5; }
   .insp.open { display:block; }
+  .insp-min { position:absolute; right:32px; top:4px; border:none; background:transparent; font-size:14px; color:var(--muted); cursor:pointer; padding:4px 6px; }
+  .insp-open { display:none; border:none; background:transparent; font:inherit; font-size:13px; color:var(--ink); cursor:pointer; padding:2px 4px; }
+  .insp.mini { width:auto; padding:6px 10px; }
+  .insp.mini > * { display:none; }
+  .insp.mini > .insp-open { display:block; }
   .insp-x { position:absolute; right:6px; top:4px; border:none; background:transparent; font-size:18px; color:var(--muted); cursor:pointer; padding:2px 6px; }
   .lab { font-size:11px; color:var(--muted); margin:12px 0 5px; }
   .lab:first-of-type { margin-top:0; }
@@ -215,6 +220,8 @@
     <div class="vp" id="vp">
       <div class="world" id="world"><svg class="edges" id="edges"></svg></div>
       <div class="insp" id="insp">
+        <button class="insp-open" id="inspOpen" title="詳細パネルを開く">詳細 ◂</button>
+        <button class="insp-min" id="inspMin" title="小さくする（地図を広く見る）">▸</button>
         <button class="insp-x" id="inspClose" title="閉じる">×</button>
         <div class="lab">テキスト</div>
         <textarea id="iText" rows="2"></textarea>
@@ -573,6 +580,32 @@ function treeBox(r) {
   [r, ...desc(r.id)].filter(visible).forEach(n => { top = Math.min(top, n.y); bottom = Math.max(bottom, n.y + sz(n).h); });
   return { top, bottom };
 }
+/* 自由配置のとき、重なったノードを下へよける（anchor とその子孫は動かさない） */
+function resolveOverlaps(anchor) {
+  if (map.auto) return false;
+  const PAD = 10;
+  const anc = new Set(anchor && node(anchor) ? [anchor, ...desc(anchor).map(d => d.id)] : []);
+  const hit = (a, b) => { const sa = sz(a), sb = sz(b); return a.x < b.x + sb.w + PAD && b.x < a.x + sa.w + PAD && a.y < b.y + sb.h + PAD && b.y < a.y + sa.h + PAD; };
+  let moved = false;
+  for (let it = 0; it < 400; it++) {
+    const vis = map.nodes.filter(visible).sort((a, b) => a.y - b.y || a.x - b.x);
+    let pair = null;
+    for (let i = 0; i < vis.length && !pair; i++) {
+      const a = vis[i], ab = a.y + sz(a).h + PAD;
+      for (let j = i + 1; j < vis.length; j++) { const b = vis[j]; if (b.y >= ab) break; if (hit(a, b)) { pair = [a, b]; break; } }
+    }
+    if (!pair) break;
+    let [fixed, mover] = pair;
+    if (anc.has(mover.id) && !anc.has(fixed.id)) [fixed, mover] = [mover, fixed];
+    let grp = [mover, ...desc(mover.id).filter(visible)];
+    if (grp.includes(fixed)) grp = [mover];
+    const dy = fixed.y + sz(fixed).h + PAD + 2 - mover.y;
+    if (dy <= 0) break;
+    grp.forEach(g => { g.y += dy; });
+    moved = true;
+  }
+  return moved;
+}
 function shiftTree(r, dy) { [r, ...desc(r.id)].forEach(n => { n.y += dy; }); }
 function layoutAll() {
   let prevBottom = -1e9;
@@ -590,6 +623,7 @@ function commit(fn, post) {
   fn();
   render();
   if (post) { post(); render(); }
+  if (!map.auto && resolveOverlaps(sel)) render();
   if (map.auto) { layoutAll(); render(); }
   save();
   if (sel) ensureVisible(sel);
@@ -705,6 +739,7 @@ function finishEdit(ok) {
   else if (wasNew && !n.text) { map.nodes = map.nodes.filter(x => x !== n); if (sel === n.id) sel = n.parent; }
   render();
   if (map.auto) { layoutAll(); render(); }
+  else if (resolveOverlaps(n.id)) render();
   save();
 }
 function startReparent() {
@@ -752,8 +787,9 @@ function ensureVisible(id) {
   const n = node(id); if (!n) return;
   const s = sz(n), r = vp.getBoundingClientRect(), m = 30;
   const open = insp.classList.contains("open");
-  const right = r.width - (open && !isMobile() ? 280 : 0);
-  const bottom = r.height - (open && isMobile() ? insp.offsetHeight + 16 : 0);
+  const covered = open && !insp.classList.contains("mini");
+  const right = r.width - (covered && !isMobile() ? insp.offsetWidth + 20 : 0);
+  const bottom = r.height - (covered && isMobile() ? insp.offsetHeight + 16 : 0);
   const sx = n.x * view.k + view.x, sy = n.y * view.k + view.y, w = s.w * view.k, h = s.h * view.k;
   let dx = 0, dy = 0;
   if (sx < m) dx = m - sx; else if (sx + w > right - m) dx = right - m - (sx + w);
@@ -843,11 +879,12 @@ function endPtr(e) {
   }
   const now = Date.now();
   if (a.type === "node") {
-    if (a.moved) { save(); render(); return; }
+    if (a.moved) { render(); if (resolveOverlaps(a.id)) render(); save(); return; }
     if (reparentFrom) { doReparent(a.id); return; }
     const dbl = lastTap.id === a.id && now - lastTap.t < 400;
     lastTap = { id:a.id, t:now };
     if (dbl || (a.pt !== "mouse" && a.wasSel)) { lastTap = { id:null, t:0 }; startEdit(a.id); }
+    else if (sel === a.id) ensureVisible(a.id);
     return;
   }
   if (a.type === "pan") {
@@ -1141,6 +1178,10 @@ $("#iSib").onclick = () => sel && addSibling(sel);
 $("#iRe").onclick = startReparent;
 $("#iDel").onclick = () => sel && delNode(sel);
 $("#inspClose").onclick = () => { sel = null; refreshSel(); };
+const LS_MINI = "mm2.inspMini";
+if (localStorage.getItem(LS_MINI) === "1") insp.classList.add("mini");
+$("#inspMin").onclick = () => { insp.classList.add("mini"); localStorage.setItem(LS_MINI, "1"); };
+$("#inspOpen").onclick = () => { insp.classList.remove("mini"); localStorage.setItem(LS_MINI, "0"); if (sel) ensureVisible(sel); };
 
 /* ---------- サイドバー ---------- */
 function setSide(open) { app.classList.toggle("side-closed", !open); if (!isMobile()) localStorage.setItem(LS_SIDE, open ? "1" : "0"); }
