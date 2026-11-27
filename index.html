@@ -71,7 +71,10 @@
   .node.root.tinted { color:var(--ink); border-color:rgba(35,40,43,.16); }
   .node.sel { border-color:var(--accent); box-shadow:0 0 0 3px rgba(62,107,99,.28); }
   .node.moving { outline:2px dashed #9A4A44; outline-offset:3px; }
-  .node.editing { cursor:text; min-width:160px; }
+  .node.editing { cursor:text; min-width:160px; z-index:5; }
+  .kbar { position:absolute; left:0; top:calc(100% + 6px); display:flex; gap:3px; flex-wrap:nowrap; background:#fff; border:1px solid var(--line); border-radius:14px; padding:3px; box-shadow:0 3px 10px rgba(0,0,0,.12); white-space:nowrap; }
+  .kc { font-size:11px; padding:2px 8px; border-radius:10px; border:1px solid #D7D7D0; background:#fff; cursor:pointer; color:var(--ink); font-family:inherit; }
+  .kc.on { color:#fff; border-color:transparent; }
   .node.done .txt { text-decoration:line-through; color:#8C918A; }
   .row { display:flex; align-items:flex-start; gap:6px; }
   .txt { white-space:pre-wrap; word-break:break-word; min-height:1.4em; }
@@ -237,7 +240,7 @@
         <button class="btn" id="zFit" title="全体を表示">全体</button>
       </div>
     </div>
-    <div class="hint">ダブルクリック：編集／空白で新規 ・ Tab：子 ・ Enter：兄弟 ・ F2/Space：編集 ・ 0〜9：種類 ・ 矢印：移動 ・ Del：削除 ・ Ctrl+Z：戻す ・ ホイール：拡大縮小 ・ 空白をドラッグ：画面移動 ・ 箇条書きを Ctrl+V：一括作成 ・ 右下の点をドラッグ：別のノードとつなぐ</div>
+    <div class="hint">ダブルクリック：編集／空白で新規 ・ Tab：子 ・ Enter：兄弟 ・ F2/Space：編集 ・ 0〜9：種類（入力中は Alt+0〜9） ・ 矢印：移動 ・ Del：削除 ・ Ctrl+Z：戻す ・ ホイール：拡大縮小 ・ 空白をドラッグ：画面移動 ・ 箇条書きを Ctrl+V：一括作成 ・ 右下の点をドラッグ：別のノードとつなぐ</div>
   </main>
 </div>
 
@@ -482,6 +485,18 @@ function render() {
       if (n.note) { const ni = document.createElement("span"); ni.className = "noteic"; ni.textContent = "📝"; ni.title = n.note; row.appendChild(ni); }
     }
     el.appendChild(row);
+    if (editing === n.id) {
+      const bar = document.createElement("div"); bar.className = "kbar";
+      [["", "なし"], ...kindList().map(k => [k, K(k).label])].forEach(([k, label], i) => {
+        const b = document.createElement("button"); b.className = "kc" + (n.kind === k ? " on" : ""); b.textContent = label;
+        b.title = i < 10 ? `Alt+${i}` : "";
+        if (n.kind === k) b.style.background = k ? K(k).c : "#7A7F78";
+        b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); });
+        b.addEventListener("click", e => { e.stopPropagation(); setEditKind(k); });
+        bar.appendChild(b);
+      });
+      el.appendChild(bar);
+    }
     if (hasKids) { const f = document.createElement("button"); f.className = "fold"; f.dataset.act = "fold"; f.textContent = n.collapsed ? "+" + desc(n.id).length : "−"; f.title = n.collapsed ? "開く" : "たたむ"; el.appendChild(f); }
     const h = document.createElement("div"); h.className = "handle"; h.dataset.act = "link"; h.title = "ドラッグして別のノードとつなぐ"; el.appendChild(h);
     frag.appendChild(el); els[n.id] = el;
@@ -661,8 +676,22 @@ function setupTA(ta) {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); finishEdit(true); }
     else if (e.key === "Escape") { e.preventDefault(); finishEdit(false); }
     else if (e.key === "Tab") { e.preventDefault(); const id = editing; finishEdit(true); if (node(id)) addChild(id); }
+    else if (e.altKey && /^Digit[0-9]$/.test(e.code)) { e.preventDefault(); const k = ["", ...kindList()][+e.code.slice(5)]; if (k !== undefined) setEditKind(k); }
   });
   ta.addEventListener("blur", () => { setTimeout(() => { if (ta.isConnected && editing) finishEdit(true); }, 0); });
+}
+/* 入力中に種類を変える（入力した文字はそのまま） */
+function setEditKind(k) {
+  const n = editing && node(editing); if (!n) return;
+  const ta = world.querySelector(".node.editing .ta");
+  const v = ta ? ta.value : n.text;
+  if (n.kind === k) return;
+  if (!n._new) pushUndo();
+  useKind(k); n.kind = k; if (!checkable(k)) n.done = false;
+  render();
+  const t2 = world.querySelector(".node.editing .ta");
+  if (t2) { t2.value = v; t2.dispatchEvent(new Event("input")); t2.focus(); t2.setSelectionRange(v.length, v.length); }
+  save();
 }
 function finishEdit(ok) {
   if (!editing) return;
