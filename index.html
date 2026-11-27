@@ -783,6 +783,21 @@ function fit() {
   view.k = k; view.x = (r.width - (x1 - x0) * k) / 2 - x0 * k; view.y = (r.height - (y1 - y0) * k) / 2 - y0 * k;
   applyView();
 }
+/* 左端・上端で地図が切れていて、反対側に余白があれば寄せる */
+function nudgeIn() {
+  if (!map) return;
+  const vis = map.nodes.filter(visible); if (!vis.length) return;
+  const r = vp.getBoundingClientRect(), m = 24;
+  const covered = insp.classList.contains("open") && !insp.classList.contains("mini") && !isMobile();
+  const W = r.width - (covered ? insp.offsetWidth + 20 : 0), H = r.height;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  vis.forEach(n => { const z = sz(n); x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + z.w); y1 = Math.max(y1, n.y + z.h); });
+  const L = x0 * view.k + view.x, R = x1 * view.k + view.x, T = y0 * view.k + view.y, B = y1 * view.k + view.y;
+  let dx = 0, dy = 0;
+  if (L < m && R < W - m) dx = Math.min(m - L, W - m - R);
+  if (T < m && B < H - m) dy = Math.min(m - T, H - m - B);
+  if (dx > 0 || dy > 0) { view.x += Math.max(0, dx); view.y += Math.max(0, dy); applyView(); }
+}
 function ensureVisible(id) {
   const n = node(id); if (!n) return;
   const s = sz(n), r = vp.getBoundingClientRect(), m = 30;
@@ -1184,7 +1199,7 @@ $("#inspMin").onclick = () => { insp.classList.add("mini"); localStorage.setItem
 $("#inspOpen").onclick = () => { insp.classList.remove("mini"); localStorage.setItem(LS_MINI, "0"); if (sel) ensureVisible(sel); };
 
 /* ---------- サイドバー ---------- */
-function setSide(open) { app.classList.toggle("side-closed", !open); if (!isMobile()) localStorage.setItem(LS_SIDE, open ? "1" : "0"); }
+function setSide(open) { app.classList.toggle("side-closed", !open); if (!isMobile()) localStorage.setItem(LS_SIDE, open ? "1" : "0"); requestAnimationFrame(nudgeIn); }
 function renderList() {
   const q = $("#search").value.trim().toLowerCase();
   const list = $("#list"); list.innerHTML = "";
@@ -1314,7 +1329,7 @@ $("#zIn").onclick = () => zoomCenter(view.k * 1.2);
 $("#zOut").onclick = () => zoomCenter(view.k / 1.2);
 $("#zoomPct").onclick = () => zoomCenter(1);
 $("#zFit").onclick = fit;
-addEventListener("resize", () => applyView());
+addEventListener("resize", () => { applyView(); nudgeIn(); });
 
 /* ---------- 起動 ---------- */
 loadIndex();
