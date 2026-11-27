@@ -72,10 +72,6 @@
   .node.sel { border-color:var(--accent); box-shadow:0 0 0 3px rgba(62,107,99,.28); }
   .node.moving { outline:2px dashed #9A4A44; outline-offset:3px; }
   .node.editing { cursor:text; min-width:160px; }
-  .node.k-issue { border-left:4px solid #B5534B; }
-  .node.k-question { border-left:4px solid #3F6E9A; }
-  .node.k-prep { border-left:4px solid #3E6B63; }
-  .node.k-doc { border-left:4px solid #8E6F2F; }
   .node.done .txt { text-decoration:line-through; color:#8C918A; }
   .row { display:flex; align-items:flex-start; gap:6px; }
   .txt { white-space:pre-wrap; word-break:break-word; min-height:1.4em; }
@@ -106,6 +102,19 @@
   .kinds { display:flex; flex-wrap:wrap; gap:4px; }
   .kbtn { font-size:12px; padding:4px 9px; border-radius:12px; border:1px solid #D7D7D0; background:#fff; cursor:pointer; color:var(--ink); }
   .kbtn.on { color:#fff; border-color:transparent; }
+  .kbtn.add { border-style:dashed; color:var(--muted); }
+  .it { border-collapse:collapse; width:100%; font-size:13px; }
+  .it th, .it td { border:1px solid #E2E2DC; padding:6px 8px; vertical-align:top; text-align:left; line-height:1.5; }
+  .it th { background:#F6F6F2; font-size:12px; white-space:nowrap; }
+  .it td.iss { font-weight:600; min-width:140px; }
+  .it td.iss .nt { font-weight:400; font-size:12px; color:#5D635B; white-space:pre-wrap; margin-top:3px; }
+  .it .pgc { white-space:nowrap; font-size:12px; color:var(--muted); text-align:center; }
+  .it .cell { display:flex; gap:5px; align-items:baseline; margin:2px 0; }
+  .it .cell.sub { padding-left:14px; }
+  .it .cb { cursor:pointer; font-size:15px; }
+  .it .done .tx { text-decoration:line-through; color:#8C918A; }
+  .it .lk { font-size:11px; color:var(--muted); }
+  .it-empty { font-size:13px; color:#5D635B; }
   .donechk { display:flex; align-items:center; gap:6px; font-size:13px; margin-top:8px; cursor:pointer; }
   .sws { display:flex; flex-wrap:wrap; gap:6px; }
   .sw { width:22px; height:22px; border-radius:50%; border:1px solid rgba(0,0,0,.14); cursor:pointer; }
@@ -157,10 +166,10 @@
   @media print {
     html, body { height:auto; overflow:visible; background:#fff; }
     .app, .toast, .modal { display:none !important; }
-    #outlineModal.open { display:block !important; position:static; background:none; }
-    #outlineModal .dlg { width:auto; max-height:none; box-shadow:none; }
-    #outlineModal .dlg-head { display:none; }
-    #outlineModal .dlg-body { overflow:visible; padding:0; }
+    #outlineModal.open, #tableModal.open { display:block !important; position:static; background:none; }
+    #outlineModal .dlg, #tableModal .dlg { width:auto; max-height:none; box-shadow:none; }
+    #outlineModal .dlg-head, #tableModal .dlg-head { display:none; }
+    #outlineModal .dlg-body, #tableModal .dlg-body { overflow:visible; padding:0; }
   }
 </style>
 </head>
@@ -170,7 +179,7 @@
     <div class="side-head">
       <div class="side-top"><b>マップ一覧</b><button class="btn sm primary" id="newBtn">＋ 新規</button></div>
       <div class="tpl" id="tpl">
-        <button class="btn" data-tpl="meeting">面談準備<small>背景／課題／確認したいこと／準備・資料／次のアクション</small></button>
+        <button class="btn" data-tpl="meeting">面談準備<small>課題ごとに 確認・準備・資料 をぶら下げる</small></button>
         <button class="btn" data-tpl="idea">アイデア出し<small>テーマから自由に広げる</small></button>
         <button class="btn" data-tpl="blank">白紙<small>中心テーマだけ</small></button>
       </div>
@@ -196,6 +205,7 @@
         <button class="btn icon" id="redoBtn" title="やり直す（Ctrl+Y）">↷</button>
         <button class="btn" id="autoBtn" title="ONで左から右へ自動で並べます。ノードをドラッグするとOFFになります">自動整列</button>
         <button class="btn" id="pasteBtn" title="箇条書きのテキストからまとめて作る">貼り付け<span class="wide">で作成</span></button>
+        <button class="btn" id="tableBtn" title="課題ごとに、確認・準備・資料を表で見る">課題表</button>
         <button class="btn primary" id="outlineBtn">アウトライン</button>
       </div>
     </div>
@@ -227,7 +237,7 @@
         <button class="btn" id="zFit" title="全体を表示">全体</button>
       </div>
     </div>
-    <div class="hint">ダブルクリック：編集／空白で新規 ・ Tab：子 ・ Enter：兄弟 ・ F2/Space：編集 ・ 矢印：移動 ・ Del：削除 ・ Ctrl+Z：戻す ・ ホイール：拡大縮小 ・ 空白をドラッグ：画面移動 ・ 箇条書きを Ctrl+V：一括作成 ・ 右下の点をドラッグ：別のノードとつなぐ</div>
+    <div class="hint">ダブルクリック：編集／空白で新規 ・ Tab：子 ・ Enter：兄弟 ・ F2/Space：編集 ・ 0〜9：種類 ・ 矢印：移動 ・ Del：削除 ・ Ctrl+Z：戻す ・ ホイール：拡大縮小 ・ 空白をドラッグ：画面移動 ・ 箇条書きを Ctrl+V：一括作成 ・ 右下の点をドラッグ：別のノードとつなぐ</div>
   </main>
 </div>
 
@@ -243,6 +253,18 @@
   </div>
 </div>
 
+<div class="modal" id="tableModal">
+  <div class="dlg" style="width:min(1100px,96vw)">
+    <div class="dlg-head">
+      <h2>課題表</h2>
+      <button class="btn sm" id="itCopy">表をコピー</button>
+      <button class="btn sm" id="itPrint">印刷</button>
+      <button class="btn sm" data-close>閉じる</button>
+    </div>
+    <div class="dlg-body" id="itBody"></div>
+  </div>
+</div>
+
 <div class="modal" id="pasteModal">
   <div class="dlg">
     <div class="dlg-head">
@@ -250,7 +272,7 @@
       <button class="btn sm" data-close>閉じる</button>
     </div>
     <div class="dlg-body">
-      <p>インデント（字下げ）や <code>#</code> 見出しで階層になります。<code>- [ ] 〜</code> はチェック付きの「準備」、<code>【課題】</code><code>【確認】</code><code>【準備】</code><code>【資料】</code>で種類、<code>&gt; 〜</code> の行は直前の項目のメモになります。</p>
+      <p>インデント（字下げ）や <code>#</code> 見出しで階層になります。<code>- [ ] 〜</code> はチェック付きの「準備」、<code>【課題】</code><code>【確認】</code><code>【準備】</code><code>【資料】</code>で種類（<code>【リスク】</code>など初めての名前は新しい種類になります）、<code>&gt; 〜</code> の行は直前の項目のメモになります。</p>
       <p id="pasteWhere"></p>
       <textarea id="pasteText" placeholder="例）&#10;相続の相談&#10;  課題&#10;    - 【課題】遺産分割で揉めそう&#10;  準備&#10;    - [ ] 相続人の範囲を図にする&#10;      > 戸籍の取り方も説明する"></textarea>
       <div style="margin-top:10px; text-align:right"><button class="btn primary" id="pasteGo">作成</button></div>
@@ -268,9 +290,40 @@ const KINDS = {
   prep:     { label:"準備", c:"#3E6B63", bg:"#E6F1EC" },
   doc:      { label:"資料", c:"#8E6F2F", bg:"#F6EEDC" },
 };
-const KIND_BY_LABEL = { 課題:"issue", 確認:"question", 準備:"prep", 資料:"doc" };
 const COLORS = ["", "#FFFFFF", "#F1EDE4", "#C9DECB", "#C6D9EA", "#EAD9B2", "#E7C9C9", "#D7CAE6"];
-const checkable = k => k === "prep" || k === "question";
+const XPAL = [["#6B5A9A","#EFEBF6"],["#A0612F","#F7ECE2"],["#4E7A3A","#EBF3E5"],["#9A4A76","#F6E9F0"],["#3D7F86","#E4F2F3"],["#6E6E6E","#EFEFEC"]];
+const LS_K = "mm2.kinds";
+function gKinds() { try { return JSON.parse(localStorage.getItem(LS_K)) || []; } catch (e) { return []; } }
+function K(k) {
+  if (KINDS[k]) return KINDS[k];
+  const x = (map && map.kinds || []).find(y => y.id === k) || gKinds().find(y => y.id === k);
+  return x || { label:"?", c:"#7A7F78", bg:"" };
+}
+const checkable = k => k === "prep" || k === "question" || !!(k && !KINDS[k] && K(k).check);
+function kindList() {
+  const out = Object.keys(KINDS), seen = new Set(out);
+  [...(map && map.kinds || []), ...gKinds()].forEach(x => { if (!seen.has(x.id)) { seen.add(x.id); out.push(x.id); } });
+  return out;
+}
+function kindByLabel(label) { return kindList().find(k => K(k).label === label) || ""; }
+function useKind(k) {
+  if (!k || KINDS[k] || map.kinds.some(x => x.id === k)) return;
+  const g = gKinds().find(x => x.id === k); if (g) map.kinds.push(Object.assign({}, g));
+}
+function newKind(label, check) {
+  const all = gKinds();
+  const [c, bg] = XPAL[all.length % XPAL.length];
+  const x = { id:"x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label, c, bg, check:!!check };
+  all.push(x); localStorage.setItem(LS_K, JSON.stringify(all)); map.kinds.push(Object.assign({}, x));
+  return x.id;
+}
+/* 子の種類：課題の下は直前の兄弟と同じ（なければ確認）、準備の下は資料 */
+function childKindOf(p) {
+  if (p.childKind) return p.childKind;
+  if (p.kind === "issue") { const ks = kids(p.id).filter(c => c.kind); return ks.length ? ks[ks.length - 1].kind : "question"; }
+  if (p.kind === "prep") return "doc";
+  return "";
+}
 const GX = 56, GY = 12;
 const LS_I = "mm2.index", LS_M = "mm2.map.", LS_LAST = "mm2.last", LS_SIDE = "mm2.side";
 
@@ -331,6 +384,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 
 function normalize(m) {
   m.links = Array.isArray(m.links) ? m.links : [];
+  m.kinds = Array.isArray(m.kinds) ? m.kinds : [];
   m.nodes = (m.nodes || []).map(n => Object.assign(mk({}), n));
   const ids = new Set(m.nodes.map(n => n.id));
   m.nodes.forEach(n => { if (!n.parent || !ids.has(n.parent)) n.parent = null; });
@@ -341,19 +395,20 @@ function normalize(m) {
 
 /* ---------- テンプレート ---------- */
 function newMapObj(type) {
-  const m = { id:uid("m"), title:"", updated:Date.now(), auto:true, nodes:[], links:[] };
+  const m = { id:uid("m"), title:"", updated:Date.now(), auto:true, nodes:[], links:[], kinds:[] };
   const r = mk({ x:80, y:280 }); m.nodes.push(r);
   if (type === "meeting") {
     m.title = "面談準備 " + today(); r.text = "顧客・案件名";
-    [["背景・状況", "", ["これまでの経緯"]],
-     ["課題", "issue", ["（例）いちばん困っていること"]],
-     ["確認したいこと", "question", ["（例）必要な書類はそろっているか"]],
-     ["準備・資料", "prep", ["（例）説明用の資料を印刷する"]],
-     ["次のアクション", "prep", ["（例）次回までの宿題"]],
-    ].forEach(([t, k, ch], i) => {
-      const c = mk({ parent:r.id, text:t, childKind:k, x:300, y:i * 100 }); m.nodes.push(c);
-      ch.forEach((tx, j) => m.nodes.push(mk({ parent:c.id, text:tx, kind:k, x:500, y:i * 100 + j })));
+    let y = 0;
+    const add = (parent, text, kind, x, extra) => { const n = mk(Object.assign({ parent, text, kind, x, y:y++ }, extra || {})); m.nodes.push(n); return n; };
+    const bgn = add(r.id, "背景・状況", "", 300); add(bgn.id, "これまでの経緯", "", 520);
+    [["（例）いちばん困っていること", [["question", "（例）必要な書類はそろっているか"], ["prep", "（例）手続きの流れを説明できるようにする", [["doc", "（例）説明用の資料"]]]]],
+     ["（例）次に気になっていること", [["question", "（例）いつまでに決めたいか"]]],
+    ].forEach(([t, ch]) => {
+      const is = add(r.id, t, "issue", 300);
+      ch.forEach(([k, tx, gch]) => { const c = add(is.id, tx, k, 520); (gch || []).forEach(([k2, t2]) => add(c.id, t2, k2, 760)); });
     });
+    add(r.id, "次のアクション", "", 300, { childKind:"prep" });
   } else if (type === "idea") {
     m.title = "アイデア出し " + today(); r.text = "テーマ";
     ["ねらい", "アイデア", "気になること"].forEach((t, i) => m.nodes.push(mk({ parent:r.id, text:t, x:300, y:i * 100 })));
@@ -402,18 +457,18 @@ function render() {
     const isRoot = !n.parent;
     if (isRoot) el.classList.add("root");
     if (isRoot && n.color) el.classList.add("tinted");
-    if (n.kind) el.classList.add("k-" + n.kind);
+    if (n.kind) el.style.borderLeft = "4px solid " + K(n.kind).c;
     if (n.id === sel) el.classList.add("sel");
     if (checkable(n.kind) && n.done) el.classList.add("done");
     if (reparentFrom === n.id) el.classList.add("moving");
-    const bg = n.color || (n.kind ? KINDS[n.kind].bg : "");
+    const bg = n.color || (n.kind ? K(n.kind).bg : "");
     if (bg) el.style.background = bg;
     el.style.left = n.x + "px"; el.style.top = n.y + "px";
 
     const s = st(n.id), hasKids = map.nodes.some(c => c.parent === n.id);
     if (n.kind || s.t) {
       const b = document.createElement("div"); b.className = "badges";
-      if (n.kind) { const k = document.createElement("span"); k.className = "kb"; k.style.background = KINDS[n.kind].c; k.textContent = KINDS[n.kind].label; b.appendChild(k); }
+      if (n.kind) { const k = document.createElement("span"); k.className = "kb"; k.style.background = K(n.kind).c; k.textContent = K(n.kind).label; b.appendChild(k); }
       if (s.t) { const p = document.createElement("span"); p.className = "pg" + (s.d === s.t ? " full" : ""); p.textContent = `${s.d}/${s.t}`; p.title = "下にあるチェック項目の進み具合"; b.appendChild(p); }
       el.appendChild(b);
     }
@@ -549,7 +604,7 @@ function addChild(pid) {
     let x, y;
     if (ks.length) { const l = ks[ks.length - 1]; x = l.x; y = l.y + sz(l).h + GY; }
     else { x = p.x + sz(p).w + GX; y = p.y; }
-    const n = mk({ parent:pid, x, y, kind:p.childKind || p.kind }); n._new = true;
+    const n = mk({ parent:pid, x, y, kind:childKindOf(p) }); n._new = true;
     map.nodes.push(n); sel = n.id; editing = n.id;
   });
 }
@@ -563,6 +618,10 @@ function addSibling(id) {
 }
 function addRootAt(x, y) {
   commit(() => { const n = mk({ x, y }); n._new = true; map.nodes.push(n); sel = n.id; editing = n.id; });
+}
+function setKind(k) {
+  if (!sel) return;
+  commit(() => { const m = node(sel); useKind(k); m.kind = k; if (!checkable(k)) m.done = false; });
 }
 function delNode(id) {
   const n = node(id); if (!n) return;
@@ -800,6 +859,7 @@ addEventListener("keydown", e => {
   else if (e.key === "F2" || e.key === " ") { e.preventDefault(); startEdit(sel); }
   else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); delNode(sel); }
   else if (e.key.startsWith("Arrow")) { e.preventDefault(); nav(e.key); }
+  else if (/^[0-9]$/.test(e.key)) { const ks = ["", ...kindList()], k = ks[+e.key]; if (k !== undefined) { e.preventDefault(); setKind(k); } }
 });
 document.addEventListener("paste", e => {
   const tg = e.target;
@@ -830,13 +890,13 @@ function parseOutline(text) {
     for (let i = 0; i < 2; i++) {
       const cm = s.match(/^\[( |x|X|✓)?\]\s*/) || s.match(/^([☐□☑✅])\s*/);
       if (cm) { chk = true; done = !!cm[1] && cm[1] !== " " && cm[1] !== "☐" && cm[1] !== "□"; s = s.slice(cm[0].length); }
-      const km = s.match(/^[【\[](課題|確認|準備|資料)[】\]]\s*/);
-      if (km) { kind = KIND_BY_LABEL[km[1]]; s = s.slice(km[0].length); }
+      const km = s.match(/^[【\[]([^】\]\s]{1,8})[】\]]\s*/);
+      if (km && !/^(x|X|✓)$/.test(km[1])) { kind = kindByLabel(km[1]) || "new:" + km[1]; s = s.slice(km[0].length); }
     }
-    if (chk && !checkable(kind)) kind = "prep";
+    if (chk && !kind) kind = "prep";
     s = s.replace(/\*\*(.+?)\*\*/g, "$1").trim();
     if (!s) return;
-    const it = { text:s, kind, done, note:"", children:[] };
+    const it = { text:s, kind, done, chk, note:"", children:[] };
     if (head) { while (stack.length && (!stack[stack.length - 1].head || stack[stack.length - 1].lv >= lv)) stack.pop(); }
     else { while (stack.length && stack[stack.length - 1].lv >= lv) stack.pop(); }
     (stack.length ? stack[stack.length - 1].item.children : roots).push(it);
@@ -853,7 +913,10 @@ function importText(text, targetId) {
   commit(() => {
     const build = (it, parent) => {
       const pk = parent ? (node(parent).childKind || "") : "";
-      const n = mk({ parent, text:it.text, kind:it.kind || pk, done:it.done, note:it.note });
+      let k = it.kind || pk;
+      if (k.startsWith("new:")) k = kindByLabel(k.slice(4)) || newKind(k.slice(4), it.chk);
+      useKind(k);
+      const n = mk({ parent, text:it.text, kind:k, done:it.done && checkable(k), note:it.note });
       map.nodes.push(n); count++;
       it.children.forEach(c => build(c, n.id));
       return n;
@@ -894,12 +957,12 @@ function openOutline() {
     const li = document.createElement("li");
     const ln = document.createElement("div"); ln.className = "ln lv" + Math.min(d, 2) + (checkable(n.kind) && n.done ? " done" : "");
     if (checkable(n.kind)) { const c = document.createElement("span"); c.className = "cb"; c.textContent = n.done ? "☑" : "☐"; ln.appendChild(c); }
-    if (n.kind) { const k = document.createElement("span"); k.className = "kb"; k.style.background = KINDS[n.kind].c; k.textContent = KINDS[n.kind].label; ln.appendChild(k); }
+    if (n.kind) { const k = document.createElement("span"); k.className = "kb"; k.style.background = K(n.kind).c; k.textContent = K(n.kind).label; ln.appendChild(k); }
     const t = document.createElement("span"); t.className = "t"; t.textContent = n.text; ln.appendChild(t);
     const all = desc(n.id).filter(x => checkable(x.kind));
     if (all.length) { const p = document.createElement("span"); p.className = "pg"; p.textContent = `${all.filter(x => x.done).length}/${all.length}`; ln.appendChild(p); }
     li.appendChild(ln);
-    olText += "  ".repeat(d) + "- " + (checkable(n.kind) ? (n.done ? "[x] " : "[ ] ") : "") + (n.kind ? `【${KINDS[n.kind].label}】` : "") + n.text.replace(/\n/g, " / ") + "\n";
+    olText += "  ".repeat(d) + "- " + (checkable(n.kind) ? (n.done ? "[x] " : "[ ] ") : "") + (n.kind ? `【${K(n.kind).label}】` : "") + n.text.replace(/\n/g, " / ") + "\n";
     if (n.note) {
       const nt = document.createElement("div"); nt.className = "nt"; nt.textContent = n.note; li.appendChild(nt);
       n.note.split("\n").forEach(l => olText += "  ".repeat(d + 1) + "> " + l + "\n");
@@ -913,10 +976,83 @@ function openOutline() {
   box.appendChild(ul); body.appendChild(box);
   $("#outlineModal").classList.add("open");
 }
-async function copyText(t) {
+/* ---------- 課題表 ---------- */
+let itText = "";
+function openTable() {
+  if (editing) finishEdit(true);
+  const body = $("#itBody"); body.innerHTML = "";
+  const box = document.createElement("div"); box.className = "ol";
+  const h1 = document.createElement("h1"); h1.textContent = map.title; box.appendChild(h1);
+  const dt = document.createElement("div"); dt.className = "date"; dt.textContent = "更新 " + fmtDate(map.updated); box.appendChild(dt);
+  body.appendChild(box);
+  const issues = [];
+  const walk = n => { if (n.kind === "issue") issues.push(n); kids(n.id).forEach(walk); };
+  kids(null).forEach(walk);
+  if (!issues.length) {
+    const p = document.createElement("p"); p.className = "it-empty";
+    p.textContent = "「課題」の種類が付いたノードがありません。ノードを選んで種類を「課題」にすると、ここに一覧で出ます。";
+    body.appendChild(p); itText = ""; $("#tableModal").classList.add("open"); return;
+  }
+  // 課題ごとの中身：課題の下にあるノード（下の課題とその中身は除く）＋点線でつないだノード
+  const rows = issues.map(is => {
+    const items = [];
+    const w = (n, d) => kids(n.id).forEach(c => { if (c.kind === "issue") return; items.push({ n:c, d }); w(c, d + 1); });
+    w(is, 0);
+    const mine = new Set([is.id, ...items.map(x => x.n.id)]);
+    map.links.forEach(l => {
+      [[l.from, l.to], [l.to, l.from]].forEach(([a, b]) => {
+        if (!mine.has(a) || mine.has(b)) return;
+        const bn = node(b); if (!bn || bn.kind === "issue") return;
+        mine.add(b); items.push({ n:bn, d:0, link:true });
+      });
+    });
+    return { is, items };
+  });
+  const order = kindList().filter(k => k !== "issue");
+  const used = order.filter(k => rows.some(r => r.items.some(x => x.n.kind === k)));
+  const hasNone = rows.some(r => r.items.some(x => !x.n.kind));
+  const cols = [...used, ...(hasNone ? [""] : [])];
+  const heads = ["課題", ...cols.map(k => k ? K(k).label : "その他"), "進み具合"];
+  const tb = document.createElement("table"); tb.className = "it";
+  const hr = document.createElement("tr");
+  heads.forEach(t => { const th = document.createElement("th"); th.textContent = t; hr.appendChild(th); });
+  tb.appendChild(hr);
+  const q = v => /[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  itText = heads.join("\t") + "\n";
+  rows.forEach(({ is, items }) => {
+    const tr = document.createElement("tr");
+    const td0 = document.createElement("td"); td0.className = "iss"; td0.textContent = is.text;
+    if (is.note) { const nt = document.createElement("div"); nt.className = "nt"; nt.textContent = is.note; td0.appendChild(nt); }
+    tr.appendChild(td0);
+    const line = [q(is.text)];
+    cols.forEach(k => {
+      const td = document.createElement("td"), txt = [];
+      items.filter(x => (x.n.kind || "") === k).forEach(({ n, d, link }) => {
+        const c = document.createElement("div"); c.className = "cell" + (d ? " sub" : "") + (checkable(n.kind) && n.done ? " done" : "");
+        if (checkable(n.kind)) {
+          const cb = document.createElement("span"); cb.className = "cb"; cb.textContent = n.done ? "☑" : "☐"; cb.title = "済みにする／戻す";
+          cb.onclick = () => { commit(() => { node(n.id).done = !node(n.id).done; }); openTable(); };
+          c.appendChild(cb);
+        }
+        const t = document.createElement("span"); t.className = "tx"; t.textContent = n.text; c.appendChild(t);
+        if (link) { const lk = document.createElement("span"); lk.className = "lk"; lk.textContent = "（つながり）"; c.appendChild(lk); }
+        td.appendChild(c);
+        txt.push((checkable(n.kind) ? (n.done ? "☑" : "☐") : "・") + n.text);
+      });
+      tr.appendChild(td); line.push(q(txt.join("\n")));
+    });
+    const ch = items.filter(x => checkable(x.n.kind) && !x.link);
+    const pg = document.createElement("td"); pg.className = "pgc"; pg.textContent = ch.length ? `${ch.filter(x => x.n.done).length}/${ch.length}` : "—";
+    tr.appendChild(pg); line.push(pg.textContent);
+    tb.appendChild(tr); itText += line.join("\t") + "\n";
+  });
+  body.appendChild(tb);
+  $("#tableModal").classList.add("open");
+}
+async function copyText(t, msg) {
   try { await navigator.clipboard.writeText(t); }
   catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
-  toast("コピーしました（このツールに貼り付けるとマップに戻せます）");
+  toast(msg || "コピーしました（このツールに貼り付けるとマップに戻せます）");
 }
 
 /* ---------- 詳細パネル ---------- */
@@ -928,12 +1064,23 @@ function updateInsp() {
   if (document.activeElement !== iText) iText.value = n.text;
   if (document.activeElement !== iNote) iNote.value = n.note;
   const kb = $("#iKinds"); kb.innerHTML = "";
-  [["", "なし"], ...Object.entries(KINDS).map(([k, v]) => [k, v.label])].forEach(([k, label]) => {
+  [["", "なし"], ...kindList().map(k => [k, K(k).label])].forEach(([k, label], i) => {
     const b = document.createElement("button"); b.className = "kbtn" + (n.kind === k ? " on" : ""); b.textContent = label;
-    if (n.kind === k) b.style.background = k ? KINDS[k].c : "#7A7F78";
-    b.onclick = () => commit(() => { const m = node(sel); m.kind = k; if (!checkable(k)) m.done = false; });
+    b.title = i < 10 ? `キー ${i}` : "";
+    if (n.kind === k) b.style.background = k ? K(k).c : "#7A7F78";
+    b.onclick = () => setKind(k);
     kb.appendChild(b);
   });
+  const ab = document.createElement("button"); ab.className = "kbtn add"; ab.textContent = "＋ 種類"; ab.title = "自分で種類を作る（例：リスク、質問、宿題）";
+  ab.onclick = () => {
+    const label = (prompt("新しい種類の名前（例：リスク、質問、宿題）") || "").trim().slice(0, 8);
+    if (!label) return;
+    const ex = kindByLabel(label);
+    if (ex) { setKind(ex); return; }
+    const chk = confirm(`「${label}」にチェック欄（済み）を付けますか？\nOK＝付ける／キャンセル＝付けない`);
+    commit(() => { const k = newKind(label, chk); node(sel).kind = k; });
+  };
+  kb.appendChild(ab);
   $("#iDoneWrap").style.display = checkable(n.kind) ? "flex" : "none";
   $("#iDone").checked = n.done;
   const cs = $("#iColors"); cs.innerHTML = "";
@@ -1086,6 +1233,9 @@ $("#pasteGo").onclick = () => {
   closeModals(); importText(t, sel); $("#pasteText").value = "";
 };
 $("#outlineBtn").onclick = openOutline;
+$("#tableBtn").onclick = openTable;
+$("#itCopy").onclick = () => copyText(itText, "表をコピーしました（Excelやスプレッドシートに貼れます）");
+$("#itPrint").onclick = () => window.print();
 $("#olCopy").onclick = () => copyText(olText);
 $("#olPrint").onclick = () => window.print();
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeModals);
