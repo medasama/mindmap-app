@@ -37,6 +37,9 @@
   .side-foot { padding:10px 12px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:6px; }
   .side-foot .row2 { display:flex; gap:6px; }
   .side-foot .row2 .btn { flex:1; }
+  #abBtn { text-align:left; overflow:hidden; text-overflow:ellipsis; }
+  #abBtn.warn { border-color:#E0B48A; background:#FFF6EA; color:#8A5522; }
+  .ab-big { font-size:16px !important; font-weight:700; color:var(--ink) !important; }
   .side-note { font-size:11px; color:var(--muted); line-height:1.5; }
 
   .stabs { display:flex; border-bottom:1px solid var(--line); }
@@ -265,6 +268,7 @@
       <div class="list" id="cList"></div>
     </div>
     <div class="side-foot">
+      <button class="btn sm" id="abBtn">自動バックアップを設定</button>
       <div class="row2">
         <button class="btn sm" id="backupBtn">全部をバックアップ</button>
         <button class="btn sm" id="importBtn">読み込み</button>
@@ -344,6 +348,13 @@
       <button class="btn sm" data-close>閉じる</button>
     </div>
     <div class="dlg-body" id="itBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="abModal">
+  <div class="dlg">
+    <div class="dlg-head"><h2>自動バックアップ</h2><button class="btn sm" data-close>閉じる</button></div>
+    <div class="dlg-body" id="abBody"></div>
   </div>
 </div>
 
@@ -466,6 +477,7 @@ function writeMap(m) {
     const i = index.findIndex(x => x.id === m.id);
     if (i >= 0) index[i] = e; else index.unshift(e);
     saveIndex();
+    scheduleBackup();
   } catch (err) { toast("保存できませんでした（ブラウザの容量不足の可能性）", 4000); }
 }
 let saveT = null;
@@ -1462,6 +1474,7 @@ function writeClient(c) {
   const i = clients.findIndex(x => x.id === c.id);
   if (i >= 0) clients[i] = e; else clients.push(e);
   saveClientsIndex();
+  scheduleBackup();
 }
 function kSave() { if (!kar) return; clearTimeout(karSaveT); karSaveT = setTimeout(() => { karSaveT = null; writeClient(kar); renderClientList(); }, 300); }
 function kFlush() { if (karSaveT && kar) { clearTimeout(karSaveT); karSaveT = null; writeClient(kar); } }
@@ -1839,6 +1852,147 @@ function renderKarte() {
   karteEl.scrollTop = keep;
 }
 
+/* ---------- 自動バックアップ（PC内のフォルダへ） ---------- */
+const LS_BKN = "mm2.bk.names", LS_BKD = "mm2.bk.daily", DAILY_DIR = "日次バックアップ";
+let abDir = null, abState = "off", abLast = "", abTimer = null, abBusy = false, abAgain = false;
+const abCache = {};
+const abSupported = typeof window.showDirectoryPicker === "function";
+
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("mm2", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k) { const db = await idb(); return new Promise((res, rej) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); if (v === undefined) t.objectStore("kv").delete(k); else t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+
+const safeName = s => (String(s || "").replace(/[\\/:*?"<>|\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40)) || "無名";
+function scheduleBackup() {
+  if (!abDir || abState !== "ok") return;
+  clearTimeout(abTimer); abTimer = setTimeout(() => runBackup(false), 4000);
+}
+async function writeFile(dir, name, text) {
+  const fh = await dir.getFileHandle(name, { create:true });
+  const w = await fh.createWritable(); await w.write(text); await w.close();
+}
+async function runBackup(force) {
+  if (!abDir || abState !== "ok") return;
+  if (abBusy) { abAgain = true; return; }
+  abBusy = true;
+  try {
+    flush();
+    const mapsFull = index.map(i => loadMap(i.id)).filter(Boolean);
+    const clientsFull = clients.map(i => loadClient(i.id)).filter(Boolean);
+    const byId = new Map(mapsFull.map(m => [m.id, m]));
+    const targets = [];
+    const inClient = new Set();
+    clientsFull.forEach(c => {
+      const ids = new Set(c.meetings.map(m => m.mapId).filter(id => byId.has(id)));
+      mapsFull.forEach(m => { if (m.clientId === c.id) ids.add(m.id); });
+      ids.forEach(id => inClient.add(id));
+      targets.push({ key:"c:" + c.id, id:c.id, base:"カルテ_" + safeName(c.name), payload:{ app:"mindmap", version:3, maps:[...ids].map(id => byId.get(id)), clients:[c] } });
+    });
+    mapsFull.forEach(m => { if (!inClient.has(m.id)) targets.push({ key:"m:" + m.id, id:m.id, base:"マップ_" + safeName(m.title), payload:{ app:"mindmap", version:3, maps:[m], clients:[] } }); });
+
+    const names = JSON.parse(localStorage.getItem(LS_BKN) || "{}");
+    const taken = new Map(); let wrote = 0;
+    for (const t of targets) {
+      let fn = t.base + ".json";
+      if (taken.has(fn)) fn = t.base + "_" + t.id.slice(-4) + ".json";
+      taken.set(fn, t.key);
+      const text = JSON.stringify(t.payload, null, 2);
+      const old = names[t.key];
+      if (!force && abCache[t.key] === text && old === fn) continue;
+      await writeFile(abDir, fn, text);
+      abCache[t.key] = text; wrote++;
+      if (old && old !== fn && !taken.has(old)) { try { await abDir.removeEntry(old); } catch (e) {} }
+      names[t.key] = fn;
+    }
+    // マップがカルテにつながって、単独のファイルが不要になったものだけを片づける（消えたマップ・顧客のファイルは残す）
+    for (const k of Object.keys(names)) {
+      if (k.startsWith("m:") && inClient.has(k.slice(2)) && !taken.has(names[k])) { try { await abDir.removeEntry(names[k]); } catch (e) {} delete names[k]; delete abCache[k]; }
+    }
+    localStorage.setItem(LS_BKN, JSON.stringify(names));
+
+    // 1日1回、全部入りのファイルを日次バックアップに残す（14日分）
+    const d = isoToday();
+    if (localStorage.getItem(LS_BKD) !== d) {
+      const sub = await abDir.getDirectoryHandle(DAILY_DIR, { create:true });
+      await writeFile(sub, `全部_${d.replace(/-/g, "")}.json`, JSON.stringify({ app:"mindmap", version:3, maps:mapsFull, clients:clientsFull }, null, 2));
+      localStorage.setItem(LS_BKD, d);
+      const fs = []; for await (const [n] of sub.entries()) if (/^全部_\d{8}\.json$/.test(n)) fs.push(n);
+      fs.sort().slice(0, Math.max(0, fs.length - 14)).forEach(n => sub.removeEntry(n).catch(() => {}));
+    }
+    const t = new Date();
+    abLast = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    abState = "ok";
+  } catch (e) {
+    abState = "err"; abLast = String(e && e.message || e);
+  }
+  abBusy = false; updateAbUi();
+  if (abAgain) { abAgain = false; scheduleBackup(); }
+}
+async function abInit() {
+  if (!abSupported) { $("#abBtn").style.display = "none"; return; }
+  try { abDir = await idbGet("dir"); } catch (e) { abDir = null; }
+  if (abDir) {
+    let p = "prompt"; try { p = await abDir.queryPermission({ mode:"readwrite" }); } catch (e) {}
+    if (p === "granted") { abState = "ok"; updateAbUi(); runBackup(false); return; }
+    abState = "need";
+  }
+  updateAbUi();
+}
+function updateAbUi() {
+  const b = $("#abBtn"); if (!b || !abSupported) return;
+  b.classList.toggle("warn", abState === "need" || abState === "err");
+  b.textContent = abState === "ok" ? `✓ 自動バックアップ中（${abDir.name}）` : abState === "need" ? "⚠ バックアップを再開する" : abState === "err" ? "⚠ バックアップに失敗しました" : "自動バックアップを設定";
+  if ($("#abModal").classList.contains("open")) openAb();
+}
+async function abChoose() {
+  let dir;
+  try { dir = await window.showDirectoryPicker({ id:"mm2-backup", mode:"readwrite" }); } catch (e) { return; }
+  try { await dir.getDirectoryHandle(".git"); toast("そのフォルダはGitの管理下のようです。事務所のGitの外のフォルダを選んでください", 6000); return; } catch (e) {}
+  abDir = dir; abState = "ok";
+  try { await idbSet("dir", dir); } catch (e) { toast("保存先を覚えられませんでした。次回は選び直しが必要です", 5000); }
+  localStorage.removeItem(LS_BKN); localStorage.removeItem(LS_BKD); Object.keys(abCache).forEach(k => delete abCache[k]);
+  await runBackup(true);
+  if (abState === "ok") toast(`「${dir.name}」に保存しました。以降は変更のたびに自動で保存します`, 5000);
+  updateAbUi();
+}
+async function abResume() {
+  try { const p = await abDir.requestPermission({ mode:"readwrite" }); if (p === "granted") { abState = "ok"; await runBackup(true); } }
+  catch (e) { abState = "err"; abLast = String(e && e.message || e); }
+  updateAbUi();
+}
+async function abStop() {
+  if (!confirm("自動バックアップを止めます。すでに書き出したファイルは、そのまま残ります。よろしいですか？")) return;
+  abDir = null; abState = "off"; clearTimeout(abTimer);
+  try { await idbSet("dir", undefined); } catch (e) {}
+  closeModals(); updateAbUi();
+}
+function openAb() {
+  const body = $("#abBody"); body.replaceChildren();
+  const p = (t, c) => h("p", { class:c || "", text:t });
+  if (abState === "off") {
+    body.append(p("PC内のフォルダに、マップとカルテを自動で書き出します。ファイル名は、顧客ごとに「カルテ_顧客名.json」、顧客につなげていないマップは「マップ_タイトル.json」になります。"),
+      p("保存先は、事務所のGitの外のフォルダにしてください（例：D:\\案件書類\\カルテバックアップ）。フォルダのパスはブラウザの仕組みで表示できないため、フォルダ名だけが画面に出ます。"),
+      p("1日1回、全部入りのファイルを「" + DAILY_DIR + "」フォルダにも残します（14日分）。Chrome・Edgeで使えます。"),
+      h("button", { class:"btn primary", text:"保存先のフォルダを選ぶ", onclick:abChoose }));
+  } else {
+    body.append(p(`保存先：${abDir.name}`, "ab-big"),
+      p(abState === "ok" ? (abLast ? `最後に保存した時刻：${abLast}` : "準備できました") : abState === "need" ? "ブラウザを開き直したため、保存先の許可が必要です。下のボタンで再開できます。" : "保存に失敗しました：" + abLast),
+      h("div", { class:"k-btns" },
+        abState === "need" ? h("button", { class:"btn primary", text:"バックアップを再開する", onclick:abResume }) : h("button", { class:"btn primary", text:"今すぐ保存", onclick:() => { abState = "ok"; runBackup(true); } }),
+        h("button", { class:"btn", text:"保存先を変える", onclick:abChoose }),
+        h("button", { class:"btn danger", text:"止める", onclick:abStop })),
+      p("名前を変えた顧客は新しい名前のファイルに書き直し、古い名前のファイルは片づけます。削除した顧客やマップのファイルは、安全のため残します。", "k-sub"));
+  }
+  $("#abModal").classList.add("open");
+}
+$("#abBtn").onclick = openAb;
+
 $("#cNew").onclick = newClient;
 $("#cSearch").oninput = renderClientList;
 document.querySelectorAll(".stab").forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -1899,6 +2053,7 @@ loadIndex(); loadClients();
 index = index.filter(it => localStorage.getItem(LS_M + it.id));
 if (!index.length) { const m = newMapObj("meeting"); m.title = "面談準備（サンプル）"; writeMap(m); }
 setSide(isMobile() ? false : localStorage.getItem(LS_SIDE) !== "0");
+abInit();
 const lastId = localStorage.getItem(LS_LAST);
 openMap(index.some(i => i.id === lastId) ? lastId : [...index].sort((a, b) => b.updated - a.updated)[0].id);
 </script>
