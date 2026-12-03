@@ -1459,7 +1459,7 @@ function normClient(c) {
   c.meetings = Array.isArray(c.meetings) ? c.meetings : [];
   c.docs = Array.isArray(c.docs) ? c.docs : [];
   c.invoices = Array.isArray(c.invoices) ? c.invoices : [];
-  c.note = c.note || ""; c.folder = c.folder || ""; c.alias = c.alias || "";
+  c.note = c.note || ""; c.folder = c.folder || ""; c.alias = c.alias || ""; c.bkName = c.bkName || "";
   c.name = c.name || "（名前なし）";
   c.meetings.forEach(m => { m.todos = Array.isArray(m.todos) ? m.todos : []; });
   return c;
@@ -1842,7 +1842,8 @@ function renderKarte() {
       h("div", { class:"k-grid2" },
         lab("案件書類のフォルダ（事務所フォルダとは別の場所に）", h("div", { class:"k-row" }, fInput(kar, "folder", { class:"grow", placeholder:"例）D:\\案件書類\\山田" }),
           h("button", { class:"btn sm", text:"コピー", onclick:() => copyText(kar.folder || "", kar.folder ? "フォルダのパスをコピーしました" : "フォルダが空です") }))),
-        lab("請求書の宛先名（カルテの名前と違うとき）", fInput(kar, "alias", { placeholder:"例）山田太郎" })))),
+        lab("請求書の宛先名（カルテの名前と違うとき）", fInput(kar, "alias", { placeholder:"例）山田太郎" })),
+        lab("バックアップのフォルダ名（最初の名前で固定。変えるのは自分で決めたときだけ）", (() => { const e = h("input", { value:kar.bkName || "", placeholder:"最初のバックアップで自動で入ります" }); e.addEventListener("change", () => { kar.bkName = e.value.trim(); kSave(); }); return e; })()))),
     h("section", { class:"k-card" }, h("div", { class:"k-ch" }, h("h3", { text:"未完の宿題" })), todoBox),
     h("section", { class:"k-card" },
       h("div", { class:"k-ch" }, h("h3", { text:"面談の記録" }), h("button", { class:"btn sm primary", text:"＋ 面談を追加", onclick:addMeeting })),
@@ -1877,6 +1878,7 @@ async function writeFile(dir, name, text) {
   const fh = await dir.getFileHandle(name, { create:true });
   const w = await fh.createWritable(); await w.write(text); await w.close();
 }
+const MAP_DIR = "マップ（顧客なし）";
 async function runBackup(force) {
   if (!abDir || abState !== "ok") return;
   if (abBusy) { abAgain = true; return; }
@@ -1886,37 +1888,50 @@ async function runBackup(force) {
     const mapsFull = index.map(i => loadMap(i.id)).filter(Boolean);
     const clientsFull = clients.map(i => loadClient(i.id)).filter(Boolean);
     const byId = new Map(mapsFull.map(m => [m.id, m]));
-    const targets = [];
-    const inClient = new Set();
+    const names = JSON.parse(localStorage.getItem(LS_BKN) || "{}");
+
+    // 顧客のフォルダ名：最初のバックアップ時の名前で固定。名前（様・家など）を直しても、勝手には変えない
+    const usedDirs = new Map();
+    const dirOf = c => {
+      let d = safeName(c.bkName);
+      if (usedDirs.has(d) && usedDirs.get(d) !== c.id) d += "_" + c.id.slice(-4);
+      usedDirs.set(d, c.id); return d;
+    };
+    clientsFull.forEach(c => {
+      if (!c.bkName) {
+        c.bkName = safeName(c.name);
+        localStorage.setItem(LS_C + c.id, JSON.stringify(c));
+        if (kar && kar.id === c.id) { kar.bkName = c.bkName; if (typeof renderKarte === "function") { /* 画面の入力欄は次の描画で反映 */ } }
+      }
+    });
+    const targets = [], inClient = new Set();
     clientsFull.forEach(c => {
       const ids = new Set(c.meetings.map(m => m.mapId).filter(id => byId.has(id)));
       mapsFull.forEach(m => { if (m.clientId === c.id) ids.add(m.id); });
       ids.forEach(id => inClient.add(id));
-      targets.push({ key:"c:" + c.id, id:c.id, base:"カルテ_" + safeName(c.name), payload:{ app:"mindmap", version:3, maps:[...ids].map(id => byId.get(id)), clients:[c] } });
+      const d = dirOf(c);
+      targets.push({ key:"c:" + c.id, dir:d, file:"カルテ_" + d + ".json", payload:{ app:"mindmap", version:3, maps:[...ids].map(id => byId.get(id)), clients:[c] } });
     });
-    mapsFull.forEach(m => { if (!inClient.has(m.id)) targets.push({ key:"m:" + m.id, id:m.id, base:"マップ_" + safeName(m.title), payload:{ app:"mindmap", version:3, maps:[m], clients:[] } }); });
+    // 顧客につないでいないマップ：ファイル名も最初のタイトルで固定
+    const usedFiles = new Set(Object.entries(names).filter(([k]) => k.startsWith("m:")).map(([, v]) => v));
+    mapsFull.forEach(m => {
+      if (inClient.has(m.id)) return;
+      const key = "m:" + m.id; let fn = names[key];
+      if (!fn) { fn = safeName(m.title) + ".json"; if (usedFiles.has(fn)) fn = safeName(m.title) + "_" + m.id.slice(-4) + ".json"; usedFiles.add(fn); names[key] = fn; }
+      targets.push({ key, dir:MAP_DIR, file:fn, payload:{ app:"mindmap", version:3, maps:[m], clients:[] } });
+    });
 
-    const names = JSON.parse(localStorage.getItem(LS_BKN) || "{}");
-    const taken = new Map(); let wrote = 0;
+    let wrote = 0;
     for (const t of targets) {
-      let fn = t.base + ".json";
-      if (taken.has(fn)) fn = t.base + "_" + t.id.slice(-4) + ".json";
-      taken.set(fn, t.key);
-      const text = JSON.stringify(t.payload, null, 2);
-      const old = names[t.key];
-      if (!force && abCache[t.key] === text && old === fn) continue;
-      await writeFile(abDir, fn, text);
-      abCache[t.key] = text; wrote++;
-      if (old && old !== fn && !taken.has(old)) { try { await abDir.removeEntry(old); } catch (e) {} }
-      names[t.key] = fn;
-    }
-    // マップがカルテにつながって、単独のファイルが不要になったものだけを片づける（消えたマップ・顧客のファイルは残す）
-    for (const k of Object.keys(names)) {
-      if (k.startsWith("m:") && inClient.has(k.slice(2)) && !taken.has(names[k])) { try { await abDir.removeEntry(names[k]); } catch (e) {} delete names[k]; delete abCache[k]; }
+      const text = JSON.stringify(t.payload, null, 2), tag = t.dir + "/" + t.file;
+      if (!force && abCache[t.key] === text && names[t.key + "@"] === tag) continue;
+      const sub = await abDir.getDirectoryHandle(t.dir, { create:true });
+      await writeFile(sub, t.file, text);
+      abCache[t.key] = text; names[t.key + "@"] = tag; wrote++;
     }
     localStorage.setItem(LS_BKN, JSON.stringify(names));
 
-    // 1日1回、全部入りのファイルを日次バックアップに残す（14日分）
+    // 1日1回、全部入りのファイルを日次バックアップに残す（この日付つきファイルだけ、14日分を超えたら古いものを消す）
     const d = isoToday();
     if (localStorage.getItem(LS_BKD) !== d) {
       const sub = await abDir.getDirectoryHandle(DAILY_DIR, { create:true });
@@ -1976,7 +1991,7 @@ function openAb() {
   const body = $("#abBody"); body.replaceChildren();
   const p = (t, c) => h("p", { class:c || "", text:t });
   if (abState === "off") {
-    body.append(p("PC内のフォルダに、マップとカルテを自動で書き出します。ファイル名は、顧客ごとに「カルテ_顧客名.json」、顧客につなげていないマップは「マップ_タイトル.json」になります。"),
+    body.append(p("PC内のフォルダに、マップとカルテを自動で書き出します。顧客ごとにフォルダを作り、その中に「カルテ_顧客名.json」（つないだ面談マップも入ります）を保存します。顧客につなげていないマップは「マップ（顧客なし）」フォルダに入ります。"),
       p("保存先は、事務所のGitの外のフォルダにしてください（例：D:\\案件書類\\カルテバックアップ）。フォルダのパスはブラウザの仕組みで表示できないため、フォルダ名だけが画面に出ます。"),
       p("1日1回、全部入りのファイルを「" + DAILY_DIR + "」フォルダにも残します（14日分）。Chrome・Edgeで使えます。"),
       h("button", { class:"btn primary", text:"保存先のフォルダを選ぶ", onclick:abChoose }));
@@ -1987,7 +2002,7 @@ function openAb() {
         abState === "need" ? h("button", { class:"btn primary", text:"バックアップを再開する", onclick:abResume }) : h("button", { class:"btn primary", text:"今すぐ保存", onclick:() => { abState = "ok"; runBackup(true); } }),
         h("button", { class:"btn", text:"保存先を変える", onclick:abChoose }),
         h("button", { class:"btn danger", text:"止める", onclick:abStop })),
-      p("名前を変えた顧客は新しい名前のファイルに書き直し、古い名前のファイルは片づけます。削除した顧客やマップのファイルは、安全のため残します。", "k-sub"));
+      p("フォルダ名は最初に保存したときの名前で固定され、顧客の名前を「様」「家」などに直しても勝手には変わりません。ツールが消すのは、日次バックアップの14日より古いファイルだけです。それ以外のファイルは消しません。フォルダ名を変えたいときは、カルテの「バックアップのフォルダ名」欄で自分で決められます（古いフォルダはそのまま残ります）。", "k-sub"));
   }
   $("#abModal").classList.add("open");
 }
