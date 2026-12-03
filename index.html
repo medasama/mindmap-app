@@ -39,6 +39,14 @@
   .side-foot .row2 .btn { flex:1; }
   .side-note { font-size:11px; color:var(--muted); line-height:1.5; }
 
+  .stabs { display:flex; border-bottom:1px solid var(--line); }
+  .stab { flex:1; border:none; background:#fff; padding:10px 0; font:inherit; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; }
+  .stab.on { color:var(--accent); border-bottom-color:var(--accent); }
+  .spane { display:flex; flex-direction:column; flex:1; min-height:0; }
+  .side.tab-c #mapPane { display:none; }
+  .side:not(.tab-c) #cpane { display:none; }
+  #cpane { display:flex; flex-direction:column; flex:1; min-height:0; }
+
   /* メイン */
   .main { flex:1; display:flex; flex-direction:column; min-width:0; position:relative; }
   .head { display:flex; align-items:center; gap:8px; padding:9px 12px; background:#fff; border-bottom:1px solid var(--line); flex-wrap:wrap; }
@@ -139,6 +147,55 @@
   .toast.show { opacity:.94; }
 
   /* モーダル */
+  .main.kopen > .head, .main.kopen > .vp, .main.kopen > .hint { display:none; }
+  .karte { display:none; flex:1; overflow:auto; background:var(--bg); }
+  .main.kopen > .karte { display:block; }
+  .k-wrap { max-width:940px; margin:0 auto; padding:14px 16px 60px; }
+  .k-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .k-name { flex:1; min-width:140px; font-size:20px; font-weight:700; border:none; border-bottom:2px solid transparent; outline:none; background:transparent; font-family:inherit; color:var(--ink); padding:4px 2px; }
+  .k-name:focus { border-bottom-color:var(--accent); }
+  .k-warn { font-size:11px; color:#7A6A3A; background:#FBF5E2; border:1px solid #EADFB4; border-radius:8px; padding:7px 10px; line-height:1.55; margin-bottom:10px; }
+  .k-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-bottom:12px; }
+  .k-stat { background:#fff; border:1px solid var(--line); border-radius:10px; padding:9px 12px; }
+  .k-stat.warn { border-color:#E6C9A8; background:#FFFAF2; }
+  .k-sv { font-size:18px; font-weight:700; }
+  .k-sl { font-size:11px; color:var(--muted); margin-top:1px; }
+  .k-ss { font-size:11px; color:#A0612F; margin-top:2px; }
+  .k-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+  .k-ch { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+  .k-ch h3 { margin:0; font-size:15px; }
+  .k-btns { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .k-card textarea, .k-card input:not([type=checkbox]), .k-card select { font:inherit; font-size:13px; border:1px solid #D7D7D0; border-radius:6px; padding:5px 8px; outline:none; background:#fff; color:var(--ink); min-width:0; }
+  .k-card textarea { width:100%; line-height:1.55; resize:vertical; }
+  .k-card textarea:focus, .k-card input:focus, .k-card select:focus { border-color:var(--accent); }
+  .k-lab { font-size:11px; color:var(--muted); }
+  .k-f { display:flex; flex-direction:column; gap:3px; margin-top:8px; }
+  .k-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; align-items:end; }
+  .k-grid .k-f { margin-top:0; }
+  .k-grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; }
+  .k-row { display:flex; gap:6px; }
+  .grow { flex:1; min-width:0; }
+  .k-ck { display:flex; gap:6px; align-items:center; font-size:13px; padding-bottom:6px; }
+  .k-dur { font-size:12px; color:var(--muted); padding-bottom:7px; }
+  .k-meet { border:1px solid var(--line); border-radius:10px; margin-bottom:8px; background:#FCFCFA; }
+  .k-meet > summary { cursor:pointer; padding:9px 12px; font-size:14px; font-weight:600; }
+  .k-mbody { padding:4px 12px 12px; }
+  .k-map { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:10px 0 2px; font-size:13px; }
+  .k-todos { display:flex; flex-direction:column; gap:5px; margin:4px 0 6px; }
+  .k-trow { display:flex; gap:6px; align-items:center; }
+  .k-todo { display:flex; gap:8px; align-items:baseline; font-size:13px; padding:3px 0; cursor:pointer; }
+  .k-sub { font-size:11px; color:var(--muted); }
+  .k-empty { font-size:12px; color:var(--muted); padding:8px 2px; }
+  .k-note { font-size:11px; color:var(--muted); margin-bottom:6px; }
+  .k-scroll { overflow-x:auto; }
+  .k-tbl { border-collapse:collapse; width:100%; min-width:640px; }
+  .k-tbl th { font-size:11px; color:var(--muted); font-weight:600; text-align:left; padding:4px 4px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .k-tbl td { padding:3px 3px; vertical-align:middle; }
+  .k-tbl td.c { text-align:center; }
+  .k-tbl td input:not([type=checkbox]) { width:100%; }
+  .k-drop { border:2px dashed #CFD3C8; border-radius:10px; padding:12px; font-size:12px; color:var(--muted); text-align:center; margin-bottom:8px; }
+  .k-drop.on { border-color:var(--accent); background:#EEF5F1; color:var(--accent); }
+  .k-selmap { max-width:240px; }
   .modal { position:fixed; inset:0; background:rgba(35,40,43,.35); display:none; align-items:center; justify-content:center; z-index:40; }
   .modal.open { display:flex; }
   .dlg { background:#fff; border-radius:12px; width:min(760px,94vw); max-height:90vh; display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,.2); }
@@ -174,6 +231,7 @@
   @media print {
     html, body { height:auto; overflow:visible; background:#fff; }
     .app, .toast, .modal { display:none !important; }
+    .karte { display:none !important; }
     #outlineModal.open, #tableModal.open { display:block !important; position:static; background:none; }
     #outlineModal .dlg, #tableModal .dlg { width:auto; max-height:none; box-shadow:none; }
     #outlineModal .dlg-head, #tableModal .dlg-head { display:none; }
@@ -184,6 +242,8 @@
 <body>
 <div class="app" id="app">
   <aside class="side">
+    <div class="stabs"><button class="stab on" data-tab="maps">マップ</button><button class="stab" data-tab="clients">顧客カルテ</button></div>
+    <div class="spane" id="mapPane">
     <div class="side-head">
       <div class="side-top"><b>マップ一覧</b><button class="btn sm primary" id="newBtn">＋ 新規</button></div>
       <div class="tpl" id="tpl">
@@ -194,13 +254,23 @@
       <input class="search" id="search" placeholder="検索（タイトル・中身・メモ）">
     </div>
     <div class="list" id="list"></div>
+    </div>
+    <div id="cpane">
+      <div class="side-head">
+        <div class="side-top"><b>顧客一覧</b><button class="btn sm primary" id="cNew">＋ 新規</button></div>
+        <input class="search" id="cSearch" placeholder="検索（名前・メモ・書類名）">
+        <button class="btn sm" id="cInvImport" title="請求書ツールのバックアップ(JSON)を読み込み、宛先の名前で顧客に振り分けます">請求書ツールの履歴を取り込む</button>
+        <input type="file" id="cInvFile" accept="application/json,.json" style="display:none">
+      </div>
+      <div class="list" id="cList"></div>
+    </div>
     <div class="side-foot">
       <div class="row2">
         <button class="btn sm" id="backupBtn">全部をバックアップ</button>
         <button class="btn sm" id="importBtn">読み込み</button>
       </div>
       <input type="file" id="fileInput" accept="application/json,.json" multiple style="display:none">
-      <div class="side-note">自動保存：この端末のブラウザの中だけに保存されます。ときどき「全部をバックアップ」で書き出してください。</div>
+      <div class="side-note">自動保存：マップも顧客カルテも、この端末のブラウザの中だけに保存されます。ときどき「全部をバックアップ」で書き出し、事務所のGitの外に保管してください。</div>
     </div>
   </aside>
 
@@ -213,6 +283,7 @@
         <button class="btn icon" id="redoBtn" title="やり直す（Ctrl+Y）">↷</button>
         <button class="btn" id="autoBtn" title="ONで左から右へ自動で並べます。ノードをドラッグするとOFFになります">自動整列</button>
         <button class="btn" id="pasteBtn" title="箇条書きのテキストからまとめて作る">貼り付け<span class="wide">で作成</span></button>
+        <button class="btn" id="clientChip" style="display:none" title="この面談のカルテを開く"></button>
         <button class="btn" id="tableBtn" title="課題ごとに、確認・準備・資料を表で見る">課題表</button>
         <button class="btn primary" id="outlineBtn">アウトライン</button>
       </div>
@@ -247,6 +318,7 @@
         <button class="btn" id="zFit" title="全体を表示">全体</button>
       </div>
     </div>
+    <section class="karte" id="karte"></section>
     <div class="hint">ダブルクリック：編集／空白で新規 ・ Tab：子 ・ Enter：兄弟 ・ F2/Space：編集 ・ 0〜9：種類（入力中は Alt+0〜9） ・ 矢印：移動 ・ Del：削除 ・ Ctrl+Z：戻す ・ ホイール：拡大縮小 ・ 空白をドラッグ：画面移動 ・ 箇条書きを Ctrl+V：一括作成 ・ 右下の点をドラッグ：別のノードとつなぐ</div>
   </main>
 </div>
@@ -272,6 +344,17 @@
       <button class="btn sm" data-close>閉じる</button>
     </div>
     <div class="dlg-body" id="itBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="docPasteModal">
+  <div class="dlg">
+    <div class="dlg-head"><h2>書類のリストを貼り付け</h2><button class="btn sm" data-close>閉じる</button></div>
+    <div class="dlg-body">
+      <p>1行1書類で貼り付けます。<code>[ ]</code> や <code>☐</code> が付いた行・何も付かない行は「未収」、<code>[x]</code> や <code>☑</code> は「受領済」で登録します。必要書類のチェックリストをそのまま入れられます。</p>
+      <textarea id="docPasteText" style="width:100%;height:220px;border:1px solid #D7D7D0;border-radius:8px;padding:10px;font:inherit;font-size:13px;line-height:1.6;outline:none" placeholder="例）&#10;[ ] 戸籍謄本（被相続人）&#10;[x] 固定資産評価証明書&#10;通帳のコピー"></textarea>
+      <div style="margin-top:10px;text-align:right"><button class="btn primary" id="docPasteGo">登録</button></div>
+    </div>
   </div>
 </div>
 
@@ -379,7 +462,7 @@ function writeMap(m) {
   try {
     localStorage.setItem(LS_M + m.id, ser(m));
     const s = stats(m);
-    const e = { id:m.id, title:m.title, updated:m.updated, d:s.d, t:s.t };
+    const e = { id:m.id, title:m.title, updated:m.updated, d:s.d, t:s.t, c:m.clientId || "" };
     const i = index.findIndex(x => x.id === m.id);
     if (i >= 0) index[i] = e; else index.unshift(e);
     saveIndex();
@@ -387,7 +470,7 @@ function writeMap(m) {
 }
 let saveT = null;
 function save() { map.updated = Date.now(); clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; writeMap(map); renderList(); }, 250); }
-function flush() { if (saveT) { clearTimeout(saveT); saveT = null; writeMap(map); } }
+function flush() { if (saveT) { clearTimeout(saveT); saveT = null; writeMap(map); } if (typeof kFlush === "function") kFlush(); }
 addEventListener("beforeunload", flush);
 addEventListener("pagehide", flush);
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
@@ -430,6 +513,7 @@ function newMapObj(type) {
 
 /* ---------- マップの開閉 ---------- */
 function openMap(id) {
+  hideKarte();
   if (map) flush();
   const m = loadMap(id);
   if (!m) { toast("読み込めませんでした"); return; }
@@ -437,6 +521,7 @@ function openMap(id) {
   sel = null; editing = null; undoS = []; redoS = []; reparentFrom = null; sizes = {};
   titleEl.value = map.title;
   localStorage.setItem(LS_LAST, id);
+  updateChip();
   render();
   if (map.auto) { layoutAll(); render(); }
   fit();
@@ -926,6 +1011,7 @@ addEventListener("keydown", e => {
   const tg = e.target;
   if (tg.matches && tg.matches("input, textarea, select")) return;
   if (modalOpen()) { if (e.key === "Escape") closeModals(); return; }
+  if (mainEl.classList.contains("kopen")) return;
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
   if (mod && k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === "y") { e.preventDefault(); redo(); return; }
@@ -945,7 +1031,7 @@ addEventListener("keydown", e => {
 document.addEventListener("paste", e => {
   const tg = e.target;
   if (tg.matches && tg.matches("input, textarea")) return;
-  if (modalOpen()) return;
+  if (modalOpen() || mainEl.classList.contains("kopen")) return;
   const tx = e.clipboardData && e.clipboardData.getData("text/plain");
   if (!tx || !tx.trim()) return;
   e.preventDefault();
@@ -1213,7 +1299,8 @@ function renderList() {
     const st = cur ? stats(map) : { d:it.d, t:it.t };
     const el = document.createElement("div"); el.className = "item" + (cur ? " cur" : "");
     const t = document.createElement("div"); t.className = "item-title"; t.textContent = (cur ? map.title : it.title) || "無題のマップ";
-    const m = document.createElement("div"); m.className = "item-meta"; m.textContent = fmtDate(cur ? map.updated : it.updated) + (st.t ? `　✓ ${st.d}/${st.t}` : "");
+    const m = document.createElement("div"); m.className = "item-meta"; const cl = clientOf(cur ? map.clientId : it.c);
+    m.textContent = fmtDate(cur ? map.updated : it.updated) + (st.t ? `　✓ ${st.d}/${st.t}` : "") + (cl ? `　👤${cl.name}` : "");
     const ops = document.createElement("div"); ops.className = "item-ops";
     [["⧉", "複製", () => dupMap(it.id)], ["⤓", "書き出し（JSON）", () => exportMap(it.id)], ["🗑", "削除", () => deleteMap(it.id)]].forEach(([ic, ti, fn]) => {
       const b = document.createElement("button"); b.className = "iop"; b.textContent = ic; b.title = ti;
@@ -1271,20 +1358,494 @@ function importFiles(files) {
   const readers = [...files].map(f => f.text().then(txt => {
     let data; try { data = JSON.parse(txt); } catch (e) { toast(`${f.name} を読めませんでした`); return; }
     const maps = Array.isArray(data.maps) ? data.maps : Array.isArray(data.nodes) ? [data] : [];
+    const keep = Array.isArray(data.clients);
+    const cls = keep ? data.clients : [];
+    if (keep) {
+      const clash = maps.filter(r => r.id && index.some(i => i.id === r.id)).length + cls.filter(c => c.id && clients.some(i => i.id === c.id)).length;
+      if (clash && !confirm(`${f.name}：同じマップ・顧客が${clash}件あります。バックアップの内容で上書きします。よろしいですか？`)) return;
+    }
+    cls.forEach(c => { if (c && c.id) { const nc = normClient(c); if (karId === nc.id) { kar = nc; } writeClient(nc); } });
     maps.forEach(raw => {
       let m = raw;
       if (Array.isArray(raw.edges) && !(raw.nodes || []).some(x => "parent" in x)) m = convertOld(raw);
       m = normalize(Object.assign({}, m));
-      m.id = uid("m"); m.updated = Date.now();
+      if (!(keep && m.id)) m.id = uid("m");
+      m.updated = Date.now();
       delete m.app; delete m.version;
       writeMap(m); lastId = m.id; n++;
     });
   }));
   Promise.all(readers).then(() => {
+    renderClientList();
     if (lastId) { openMap(lastId); toast(`${n}件のマップを読み込みました`); }
     else toast("読み込めるマップがありませんでした");
   });
 }
+
+/* ---------- 顧客カルテ ---------- */
+const LS_CI = "mm2.clients", LS_C = "mm2.client.", LS_INVURL = "mm2.invoiceUrl";
+const mainEl = $(".main"), karteEl = $("#karte"), sideEl = $(".side");
+let clients = [], kar = null, karId = null, karSaveT = null, statsEl = null, todoBox = null, docFilter = "すべて";
+const karOpen = new Set();
+const DOC_CATS = ["受領書類", "作成書類", "契約・委任", "請求関係", "その他"];
+const DOC_STATES = ["未収", "受領済", "作成中", "提出済", "不要"];
+const MODES = ["対面", "電話", "オンライン", "その他"];
+const INV_TYPES = ["見積書", "請求書", "領収書"];
+const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const yen = n => Number(n || 0).toLocaleString("ja-JP");
+const normName = s => String(s || "").replace(/[\s　]/g, "").replace(/(様|御中|殿)$/, "");
+function durMin(m) {
+  if (!m.start || !m.end) return 0;
+  const [a, b] = m.start.split(":").map(Number), [c, d] = m.end.split(":").map(Number);
+  let x = (c * 60 + d) - (a * 60 + b); if (x < 0) x += 1440; return x;
+}
+function fmtDur(min) { if (!min) return "—"; const hh = Math.floor(min / 60), r = min % 60; return (hh ? hh + "時間" : "") + (r ? r + "分" : ""); }
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag); let val;
+  for (const k in (props || {})) {
+    const v = props[k];
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k === "value") val = v;
+    else if (k === "checked") e.checked = !!v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  kids.flat(9).forEach(c => { if (c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  if (val !== undefined) e.value = val;
+  return e;
+}
+function fInput(obj, key, attrs, after) {
+  const e = h("input", Object.assign({ value: obj[key] ?? "" }, attrs));
+  e.addEventListener("input", () => { obj[key] = e.type === "number" ? (e.value === "" ? "" : Number(e.value)) : e.value; kSave(); if (after) after(); });
+  return e;
+}
+function fArea(obj, key, attrs, after) {
+  const e = h("textarea", Object.assign({ value: obj[key] ?? "" }, attrs));
+  e.addEventListener("input", () => { obj[key] = e.value; kSave(); if (after) after(); });
+  return e;
+}
+function fSel(obj, key, opts, after) {
+  const e = h("select", { value: obj[key] ?? opts[0] }, opts.map(o => h("option", { value:o, text:o })));
+  e.value = obj[key] ?? opts[0];
+  e.addEventListener("change", () => { obj[key] = e.value; kSave(); if (after) after(); });
+  return e;
+}
+function fCheck(obj, key, after) {
+  const e = h("input", { type:"checkbox", checked:!!obj[key] });
+  e.addEventListener("change", () => { obj[key] = e.checked; kSave(); if (after) after(); });
+  return e;
+}
+const lab = (t, el) => h("label", { class:"k-f" }, h("span", { class:"k-lab", text:t }), el);
+
+/* 保存 */
+function loadClients() { try { clients = JSON.parse(localStorage.getItem(LS_CI)) || []; } catch (e) { clients = []; } }
+function saveClientsIndex() { localStorage.setItem(LS_CI, JSON.stringify(clients)); }
+function normClient(c) {
+  if (!c) return null;
+  c.meetings = Array.isArray(c.meetings) ? c.meetings : [];
+  c.docs = Array.isArray(c.docs) ? c.docs : [];
+  c.invoices = Array.isArray(c.invoices) ? c.invoices : [];
+  c.note = c.note || ""; c.folder = c.folder || ""; c.alias = c.alias || "";
+  c.name = c.name || "（名前なし）";
+  c.meetings.forEach(m => { m.todos = Array.isArray(m.todos) ? m.todos : []; });
+  return c;
+}
+function loadClient(id) { try { return normClient(JSON.parse(localStorage.getItem(LS_C + id))); } catch (e) { return null; } }
+function writeClient(c) {
+  c.updated = Date.now();
+  try { localStorage.setItem(LS_C + c.id, JSON.stringify(c)); }
+  catch (e) { toast("保存できませんでした（ブラウザの保存容量がいっぱいかもしれません）", 5000); return; }
+  const dates = c.meetings.map(m => m.date).filter(Boolean).sort();
+  const e = { id:c.id, name:c.name, updated:c.updated, mc:c.meetings.length, last:dates[dates.length - 1] || "", miss:c.docs.filter(d => d.state === "未収").length };
+  const i = clients.findIndex(x => x.id === c.id);
+  if (i >= 0) clients[i] = e; else clients.push(e);
+  saveClientsIndex();
+}
+function kSave() { if (!kar) return; clearTimeout(karSaveT); karSaveT = setTimeout(() => { karSaveT = null; writeClient(kar); renderClientList(); }, 300); }
+function kFlush() { if (karSaveT && kar) { clearTimeout(karSaveT); karSaveT = null; writeClient(kar); } }
+const clientOf = id => id && clients.find(x => x.id === id);
+
+/* 画面の切り替え */
+function setTab(t) {
+  sideEl.classList.toggle("tab-c", t === "clients");
+  document.querySelectorAll(".stab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  if (t === "clients") renderClientList();
+}
+function openKarte(id) {
+  if (map) flush(); kFlush();
+  const c = loadClient(id); if (!c) { toast("カルテを読み込めませんでした"); return; }
+  kar = c; karId = id;
+  mainEl.classList.add("kopen");
+  setTab("clients"); renderKarte(); renderClientList(); updateChip();
+  if (isMobile()) setSide(false);
+}
+function hideKarte() {
+  if (!mainEl.classList.contains("kopen")) return;
+  kFlush(); kar = null; karId = null; mainEl.classList.remove("kopen"); renderClientList();
+}
+function updateChip() {
+  const c = map && clientOf(map.clientId), b = $("#clientChip");
+  if (c) { b.style.display = ""; b.textContent = "👤 " + c.name; } else b.style.display = "none";
+}
+function newClient() {
+  const name = (prompt("顧客の名前（呼び名・頭文字でも構いません。請求書の宛先と同じ表記だと、請求の取り込みが自動で振り分けられます）") || "").trim();
+  if (!name) return;
+  const c = normClient({ id:uid("c"), name, meetings:[], docs:[], invoices:[] });
+  writeClient(c); openKarte(c.id);
+}
+function deleteClient(id) {
+  const it = clientOf(id); if (!it) return;
+  if (!confirm(`「${it.name}」のカルテ（面談・書類・請求の記録）を削除します。\nマップは残ります。元に戻せません。バックアップは取ってありますか？`)) return;
+  if (karId === id) { clearTimeout(karSaveT); karSaveT = null; kar = null; karId = null; mainEl.classList.remove("kopen"); }
+  localStorage.removeItem(LS_C + id);
+  clients = clients.filter(x => x.id !== id); saveClientsIndex();
+  renderClientList(); updateChip(); toast("削除しました");
+}
+function renderClientList() {
+  const q = $("#cSearch").value.trim().toLowerCase();
+  const box = $("#cList"); box.replaceChildren();
+  [...clients].sort((a, b) => b.updated - a.updated).forEach(it => {
+    if (q) {
+      let hit = it.name.toLowerCase().includes(q);
+      if (!hit) { const c = loadClient(it.id); hit = !!c && (c.note + " " + c.alias + " " + c.meetings.map(m => m.summary || "").join(" ") + " " + c.docs.map(d => d.name).join(" ")).toLowerCase().includes(q); }
+      if (!hit) return;
+    }
+    const cur = it.id === karId;
+    const meta = `面談${it.mc || 0}回` + (it.last ? `・最終 ${it.last}` : "") + (it.miss ? `・未収 ${it.miss}` : "");
+    const el = h("div", { class:"item" + (cur ? " cur" : "") },
+      h("div", { class:"item-title", text:(cur && kar ? kar.name : it.name) }),
+      h("div", { class:"item-meta", text:meta }),
+      h("div", { class:"item-ops" }, h("button", { class:"iop", title:"削除", text:"🗑", onclick:ev => { ev.stopPropagation(); deleteClient(it.id); } })));
+    el.onclick = () => openKarte(it.id);
+    box.append(el);
+  });
+  if (!box.children.length) box.append(h("div", { class:"empty", text:clients.length ? "見つかりません" : "まだ顧客がありません。「＋ 新規」から作れます" }));
+}
+
+/* 集計 */
+function karteStats() {
+  const s = { mc:0, min:0, fee:0, feeUn:0, inv:0, invUn:0, miss:0, todos:0 };
+  kar.meetings.forEach(m => {
+    s.mc++; s.min += durMin(m);
+    const f = Number(m.fee) || 0; s.fee += f; if (f && !m.paid) s.feeUn += f;
+    m.todos.forEach(t => { if (!t.done && t.text) s.todos++; });
+  });
+  kar.invoices.forEach(i => { if (i.type === "請求書") { const a = Number(i.amount) || 0; s.inv += a; if (!i.paid) s.invUn += a; } });
+  kar.docs.forEach(d => { if (d.state === "未収") s.miss++; });
+  return s;
+}
+function updateStats() {
+  if (!statsEl || !kar) return;
+  const s = karteStats();
+  const st = (t, v, sub, warn) => h("div", { class:"k-stat" + (warn ? " warn" : "") }, h("div", { class:"k-sv", text:v }), h("div", { class:"k-sl", text:t }), sub ? h("div", { class:"k-ss", text:sub }) : null);
+  statsEl.replaceChildren(
+    st("面談", `${s.mc}回`, s.min ? "合計 " + fmtDur(s.min) : ""),
+    st("面談の料金", "¥" + yen(s.fee), s.feeUn ? "未入金 ¥" + yen(s.feeUn) : "", s.feeUn),
+    st("請求書", "¥" + yen(s.inv), s.invUn ? "未入金 ¥" + yen(s.invUn) : "", s.invUn),
+    st("未収の書類", `${s.miss}件`, "", s.miss),
+    st("未完の宿題", `${s.todos}件`, "", s.todos));
+}
+function renderOpenTodos() {
+  if (!todoBox) return;
+  const rows = [];
+  kar.meetings.forEach(m => m.todos.forEach(t => { if (!t.done && t.text) rows.push({ m, t }); }));
+  rows.sort((a, b) => (a.t.due || "9999").localeCompare(b.t.due || "9999"));
+  todoBox.replaceChildren();
+  if (!rows.length) { todoBox.append(h("div", { class:"k-empty", text:"未完の宿題はありません" })); return; }
+  rows.forEach(({ m, t }) => todoBox.append(h("label", { class:"k-todo" },
+    h("input", { type:"checkbox", onchange:() => { t.done = true; kSave(); renderKarte(); } }),
+    h("span", { text:t.text }),
+    h("span", { class:"k-sub", text:`${m.date || "日付なし"}の面談${t.due ? "・期限 " + t.due : ""}` }))));
+}
+const refreshTop = () => { renderOpenTodos(); updateStats(); };
+
+/* 面談 */
+function mSummary(m) {
+  const f = Number(m.fee) || 0, d = durMin(m);
+  return [m.date || "日付未入力", m.mode, d ? fmtDur(d) : "", f ? `¥${yen(f)}${m.paid ? "（入金済）" : "（未入金）"}` : "無料"].filter(Boolean).join("　");
+}
+function linkMap(m, mapId) {
+  m.mapId = mapId;
+  if (map && map.id === mapId) { map.clientId = kar.id; save(); updateChip(); }
+  else { const mm = loadMap(mapId); if (mm) { mm.clientId = kar.id; writeMap(mm); } }
+  kSave(); renderClientList();
+}
+function newMeetingMap(m) {
+  const mm = newMapObj("meeting");
+  mm.clientId = kar.id;
+  const dt = m.date ? m.date.slice(5).replace("-", "/").replace(/^0/, "") : today();
+  mm.title = `面談準備 ${kar.name} ${dt}`;
+  const root = mm.nodes[0]; root.text = kar.name;
+  const open = [];
+  kar.meetings.forEach(x => { if (x !== m) x.todos.forEach(t => { if (!t.done && t.text) open.push(t); }); });
+  if (open.length) {
+    const base = Math.max(...mm.nodes.map(n => n.y)) + 1;
+    const g = mk({ parent:root.id, text:"前回からの宿題", x:300, y:base, childKind:"prep" }); mm.nodes.push(g);
+    open.forEach((t, i) => mm.nodes.push(mk({ parent:g.id, text:t.text + (t.due ? `（期限 ${t.due}）` : ""), kind:"prep", x:520, y:base + 1 + i })));
+  }
+  writeMap(mm); m.mapId = mm.id; kFlush(); kSave(); kFlush();
+  openMap(mm.id);
+  toast(open.length ? `面談準備のマップを作りました（未完の宿題 ${open.length}件を入れました）` : "面談準備のマップを作りました");
+}
+function mapLine(m, box) {
+  box.replaceChildren();
+  const info = m.mapId && index.find(i => i.id === m.mapId);
+  if (info) {
+    box.append(h("span", { class:"k-lab", text:"面談マップ" }), h("b", { text:"「" + info.title + "」" }),
+      h("button", { class:"btn sm", text:"開く", onclick:() => { kFlush(); openMap(m.mapId); } }),
+      h("button", { class:"btn sm", text:"つなぎ直す", onclick:() => { m.mapId = ""; kSave(); mapLine(m, box); } }));
+  } else {
+    const s = h("select", { class:"k-selmap" }, h("option", { value:"", text:"既存のマップをつなぐ…" }),
+      [...index].sort((a, b) => b.updated - a.updated).map(i => h("option", { value:i.id, text:i.title || "無題のマップ" })));
+    s.addEventListener("change", () => { if (s.value) { linkMap(m, s.value); mapLine(m, box); } });
+    box.append(h("span", { class:"k-lab", text:"面談マップ" }),
+      h("button", { class:"btn sm primary", text:"面談準備のマップを新しく作る", onclick:() => newMeetingMap(m) }), s);
+  }
+}
+function todoRows(m, box) {
+  box.replaceChildren();
+  m.todos.forEach(t => box.append(h("div", { class:"k-trow" },
+    fCheck(t, "done", refreshTop),
+    fInput(t, "text", { class:"grow", placeholder:"例）戸籍を取り寄せる" }, refreshTop),
+    fInput(t, "due", { type:"date", title:"期限" }, refreshTop),
+    h("button", { class:"iop", title:"この宿題を消す", text:"×", onclick:() => { m.todos = m.todos.filter(x => x !== t); kSave(); todoRows(m, box); refreshTop(); } }))));
+}
+function meetingCard(m) {
+  const sumEl = h("span", { class:"k-msum", text:mSummary(m) });
+  const durEl = h("span", { class:"k-dur" });
+  const upd = () => { sumEl.textContent = mSummary(m); durEl.textContent = "所要時間 " + fmtDur(durMin(m)); updateStats(); };
+  const mapBox = h("div", { class:"k-map" }), tBox = h("div", { class:"k-todos" });
+  mapLine(m, mapBox); todoRows(m, tBox);
+  upd();
+  const d = h("details", { class:"k-meet" },
+    h("summary", null, sumEl),
+    h("div", { class:"k-mbody" },
+      h("div", { class:"k-grid" },
+        lab("日付", fInput(m, "date", { type:"date" }, upd)),
+        lab("開始", fInput(m, "start", { type:"time" }, upd)),
+        lab("終了", fInput(m, "end", { type:"time" }, upd)),
+        lab("形式", fSel(m, "mode", MODES, upd)),
+        lab("料金（円）", fInput(m, "fee", { type:"number", min:"0", step:"100", inputmode:"numeric", placeholder:"無料は空欄" }, upd)),
+        h("label", { class:"k-ck" }, fCheck(m, "paid", upd), "入金済み"),
+        durEl),
+      mapBox,
+      lab("結果・決まったこと", fArea(m, "summary", { rows:4, placeholder:"面談で決まったこと、依頼者の意向、こちらの見立てなど" })),
+      lab("次回に向けて", fArea(m, "next", { rows:2, placeholder:"次回確認すること、準備すること" })),
+      h("div", { class:"k-lab", text:"宿題（こちら／依頼者）" }), tBox,
+      h("div", { class:"k-btns" },
+        h("button", { class:"btn sm", text:"＋ 宿題を足す", onclick:() => { m.todos.push({ id:uid("t"), text:"", due:"", done:false }); kSave(); todoRows(m, tBox); } }),
+        h("button", { class:"btn sm danger", text:"この面談を削除", onclick:() => delMeeting(m) }))));
+  d.open = karOpen.has(m.id);
+  d.addEventListener("toggle", () => { if (d.open) karOpen.add(m.id); else karOpen.delete(m.id); });
+  return d;
+}
+function delMeeting(m) {
+  if (!confirm(`「${mSummary(m)}」の面談記録を削除します。マップは残ります。元に戻せません。よろしいですか？`)) return;
+  kar.meetings = kar.meetings.filter(x => x !== m); kSave(); renderKarte();
+}
+function addMeeting() {
+  const prev = [...kar.meetings].sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+  const m = { id:uid("mt"), date:isoToday(), start:"", end:"", mode:prev ? prev.mode : "対面", fee:"", paid:false, mapId:"", summary:"", next:"", todos:[] };
+  kar.meetings.push(m); karOpen.add(m.id); kSave(); renderKarte();
+}
+
+/* 書類 */
+const guessCat = n => /請求|見積|領収/.test(n) ? "請求関係" : /契約|委任|合意|協議書/.test(n) ? "契約・委任" : "受領書類";
+const isoOf = t => { const d = new Date(t); return isNaN(d) ? "" : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function placeOf(path) {
+  const base = (kar.folder || "").replace(/[\\/]+$/, "");
+  const sub = path.replace(/\//g, "\\").replace(/\\+$/, "");
+  return [base, sub].filter(Boolean).join("\\");
+}
+function addDocs(list) {
+  let n = 0;
+  list.forEach(d => {
+    if (d.name && kar.docs.some(x => x.name === d.name && x.place === (d.place || ""))) return;
+    kar.docs.push(Object.assign({ id:uid("d"), name:"", cat:"受領書類", state:"受領済", date:"", place:"" }, d)); n++;
+  });
+  kSave(); renderKarte(); toast(n ? `${n}件の書類を登録しました` : "新しく登録するものはありませんでした");
+}
+async function walkEntry(entry, path, out) {
+  if (out.length >= 1000) return;
+  if (entry.isFile) { const f = await new Promise(r => entry.file(r, () => r(null))); if (f) out.push({ f, path }); }
+  else if (entry.isDirectory) {
+    const rd = entry.createReader(); let batch;
+    do {
+      batch = await new Promise(r => rd.readEntries(r, () => r([])));
+      for (const e of batch) await walkEntry(e, path + entry.name + "/", out);
+    } while (batch.length && out.length < 1000);
+  }
+}
+async function dropDocs(dt) {
+  const ents = [...(dt.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  const out = [];
+  if (ents.length) { for (const e of ents) await walkEntry(e, "", out); }
+  else [...dt.files].forEach(f => out.push({ f, path:"" }));
+  if (!out.length) { toast("登録できるファイルがありませんでした"); return; }
+  addDocs(out.map(({ f, path }) => ({ name:f.name, cat:guessCat(f.name), date:isoOf(f.lastModified), place:placeOf(path) })));
+}
+function pickDocs(files) {
+  addDocs([...files].map(f => {
+    const rp = f.webkitRelativePath || "", dir = rp.includes("/") ? rp.slice(0, rp.lastIndexOf("/") + 1) : "";
+    return { name:f.name, cat:guessCat(f.name), date:isoOf(f.lastModified), place:placeOf(dir) };
+  }));
+}
+function pasteDocs(text) {
+  const list = [];
+  text.replace(/\r/g, "").split("\n").forEach(raw => {
+    let s = raw.trim(); if (!s) return;
+    let state = "未収";
+    const cm = s.match(/^[-*+・•●]?\s*(\[( |x|X|✓)?\]|[☐□☑✅])\s*/);
+    if (cm) { if (/[xX✓☑✅]/.test(cm[0])) state = "受領済"; s = s.slice(cm[0].length); }
+    else s = s.replace(/^([-*+・•●]|\d+[.)．、）])\s*/, "");
+    if (s) list.push({ name:s, cat:guessCat(s), state });
+  });
+  if (list.length) addDocs(list); else toast("登録する行がありませんでした");
+}
+function docsCard() {
+  const tbl = h("table", { class:"k-tbl" });
+  const body = h("tbody");
+  tbl.append(h("thead", null, h("tr", null, ["書類名", "区分", "状態", "日付", "場所・メモ", "", ""].map(t => h("th", { text:t })))), body);
+  const draw = () => {
+    body.replaceChildren();
+    kar.docs.filter(d => docFilter === "すべて" || d.state === docFilter).forEach(d => body.append(h("tr", null,
+      h("td", null, fInput(d, "name", { placeholder:"書類名" }, updateStats)),
+      h("td", null, fSel(d, "cat", DOC_CATS)),
+      h("td", null, fSel(d, "state", DOC_STATES, updateStats)),
+      h("td", null, fInput(d, "date", { type:"date" })),
+      h("td", null, fInput(d, "place", { placeholder:"フォルダのパス・URL・メモ" })),
+      h("td", null, h("button", { class:"iop", title:"場所をコピー", text:"⧉", onclick:() => copyText(d.place || "", d.place ? "場所をコピーしました" : "場所が空です") })),
+      h("td", null, h("button", { class:"iop", title:"この行を消す", text:"×", onclick:() => { kar.docs = kar.docs.filter(x => x !== d); kSave(); renderKarte(); } })))));
+    if (!body.children.length) body.append(h("tr", null, h("td", { colspan:"7", class:"k-empty", text:"書類の記録はまだありません" })));
+  };
+  draw();
+  const fs = h("select", { class:"k-selmap" }, ["すべて", ...DOC_STATES].map(o => h("option", { value:o, text:o === "すべて" ? "状態：すべて" : "状態：" + o })));
+  fs.value = docFilter; fs.addEventListener("change", () => { docFilter = fs.value; draw(); });
+  const f1 = h("input", { type:"file", multiple:true, style:"display:none", onchange:e => { pickDocs(e.target.files); e.target.value = ""; } });
+  const f2 = h("input", { type:"file", webkitdirectory:true, style:"display:none", onchange:e => { pickDocs(e.target.files); e.target.value = ""; } });
+  const drop = h("div", { class:"k-drop", text:"ここにファイルやフォルダをドラッグすると、名前と日付だけを一覧に登録します（中身は読み込みません）" });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("on"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("on"); }));
+  drop.addEventListener("drop", e => dropDocs(e.dataTransfer));
+  return h("section", { class:"k-card" },
+    h("div", { class:"k-ch" }, h("h3", { text:"書類" }),
+      h("div", { class:"k-btns" }, fs,
+        h("button", { class:"btn sm", text:"＋ 1行", onclick:() => { kar.docs.push({ id:uid("d"), name:"", cat:"受領書類", state:"未収", date:"", place:"" }); kSave(); renderKarte(); } }),
+        h("button", { class:"btn sm", text:"ファイルを選ぶ", onclick:() => f1.click() }),
+        h("button", { class:"btn sm", text:"フォルダを選ぶ", onclick:() => f2.click() }),
+        h("button", { class:"btn sm", text:"リストを貼り付け", onclick:() => { $("#docPasteText").value = ""; $("#docPasteModal").classList.add("open"); setTimeout(() => $("#docPasteText").focus(), 50); } }))),
+    drop, f1, f2, h("div", { class:"k-scroll" }, tbl));
+}
+
+/* 請求 */
+function invKey(i) { return [i.date, i.type, i.docNo, i.amount, i.subject].join("|"); }
+function importInvoices(history, only) {
+  const targets = only ? [only] : clients.map(x => x.id === karId ? kar : loadClient(x.id)).filter(Boolean);
+  const unmatched = new Map(); let added = 0, dup = 0;
+  const touched = new Set();
+  history.forEach(hh => {
+    const key = normName(hh.client);
+    const c = key && targets.find(t => [t.name, t.alias].some(n => n && normName(n) === key));
+    if (!c) { const nm = hh.client || "（宛先なし）"; unmatched.set(nm, (unmatched.get(nm) || 0) + 1); return; }
+    const inv = { id:uid("v"), date:hh.date || "", type:hh.type || "請求書", docNo:hh.docNo || "", subject:hh.subject || "", amount:Number(hh.amount) || 0, paid:false };
+    if (c.invoices.some(x => invKey(x) === invKey(inv))) { dup++; return; }
+    c.invoices.push(inv); added++; touched.add(c);
+  });
+  touched.forEach(c => { if (c === kar) kSave(); else writeClient(c); });
+  renderClientList(); if (kar) { kFlush(); renderKarte(); }
+  const um = [...unmatched.keys()];
+  let msg = `${added}件を取り込みました` + (dup ? `（取り込み済み ${dup}件は除外）` : "");
+  if (um.length) msg += `／振り分け先がない宛先：${um.slice(0, 4).join("、")}${um.length > 4 ? " ほか" : ""}`;
+  toast(msg, um.length ? 7000 : 3500);
+  return um;
+}
+async function readInvoiceFile(file, only) {
+  let data; try { data = JSON.parse(await file.text()); } catch (e) { toast("ファイルを読めませんでした"); return; }
+  const hist = Array.isArray(data) ? data : Array.isArray(data.history) ? data.history : null;
+  if (!hist) { toast("請求書ツールのバックアップ（履歴入り）ではないようです"); return; }
+  importInvoices(hist, only);
+}
+function invoiceUrl(change) {
+  let u = localStorage.getItem(LS_INVURL) || "";
+  if (!u || change) { u = (prompt("請求書ツールのURL（一度入れれば次から覚えます）", u) || "").trim(); if (!u) return ""; localStorage.setItem(LS_INVURL, u); }
+  return u;
+}
+function invoicesCard() {
+  const body = h("tbody");
+  const draw = () => {
+    body.replaceChildren();
+    [...kar.invoices].sort((a, b) => (b.date || "").localeCompare(a.date || "")).forEach(i => body.append(h("tr", null,
+      h("td", null, fInput(i, "date", { type:"date" })),
+      h("td", null, fSel(i, "type", INV_TYPES, updateStats)),
+      h("td", null, fInput(i, "docNo", { placeholder:"番号" })),
+      h("td", null, fInput(i, "subject", { placeholder:"件名" })),
+      h("td", null, fInput(i, "amount", { type:"number", min:"0", inputmode:"numeric" }, updateStats)),
+      h("td", { class:"c" }, fCheck(i, "paid", updateStats)),
+      h("td", null, h("button", { class:"iop", title:"この行を消す", text:"×", onclick:() => { kar.invoices = kar.invoices.filter(x => x !== i); kSave(); renderKarte(); } })))));
+    if (!body.children.length) body.append(h("tr", null, h("td", { colspan:"7", class:"k-empty", text:"請求の記録はまだありません" })));
+  };
+  draw();
+  const f = h("input", { type:"file", accept:"application/json,.json", style:"display:none", onchange:e => { if (e.target.files[0]) readInvoiceFile(e.target.files[0], kar); e.target.value = ""; } });
+  return h("section", { class:"k-card" },
+    h("div", { class:"k-ch" }, h("h3", { text:"請求" }),
+      h("div", { class:"k-btns" },
+        h("button", { class:"btn sm", text:"＋ 1行", onclick:() => { kar.invoices.push({ id:uid("v"), date:isoToday(), type:"請求書", docNo:"", subject:"", amount:"", paid:false }); kSave(); renderKarte(); } }),
+        h("button", { class:"btn sm", text:"請求書ツールの履歴を取り込む", title:"請求書ツールで書き出したバックアップ(JSON)を選びます", onclick:() => f.click() }),
+        h("button", { class:"btn sm", text:"請求書ツールを開く", onclick:ev => { const u = invoiceUrl(ev.shiftKey); if (u) window.open(u, "_blank", "noopener"); } }))),
+    h("div", { class:"k-note", text:"請求書ツールの宛先が「" + kar.name + (kar.alias ? "」または「" + kar.alias : "") + "」の履歴だけが取り込まれます。入金済みはここでチェックします。" }),
+    f, h("div", { class:"k-scroll" }, h("table", { class:"k-tbl" },
+      h("thead", null, h("tr", null, ["日付", "種別", "番号", "件名", "金額", "入金済", ""].map(t => h("th", { text:t })))), body)));
+}
+
+/* カルテ本体 */
+function exportKarte() {
+  kFlush();
+  const mapIds = new Set(kar.meetings.map(m => m.mapId).filter(Boolean));
+  index.forEach(it => { const mm = loadMap(it.id); if (mm && mm.clientId === kar.id) mapIds.add(it.id); });
+  flush();
+  const maps = [...mapIds].map(loadMap).filter(Boolean);
+  download(kar.name + "_カルテ", { app:"mindmap", version:3, maps, clients:[kar] });
+}
+function renderKarte() {
+  if (!kar) return;
+  const keep = karteEl.scrollTop;
+  statsEl = h("div", { class:"k-stats" });
+  todoBox = h("div", { class:"k-open" });
+  const nameEl = fInput(kar, "name", { class:"k-name", placeholder:"顧客の名前" }, () => { renderClientList(); updateChip(); });
+  const meets = [...kar.meetings].sort((a, b) => (b.date || "9999").localeCompare(a.date || "9999"));
+  karteEl.replaceChildren(h("div", { class:"k-wrap" },
+    h("div", { class:"k-head" },
+      h("button", { class:"btn icon", title:"マップ一覧", text:"☰", onclick:() => setSide(app.classList.contains("side-closed")) }),
+      nameEl,
+      h("button", { class:"btn sm", text:"← マップに戻る", onclick:() => hideKarte() }),
+      h("button", { class:"btn sm", text:"このカルテを書き出し", title:"カルテとつないだマップを1つのファイルに書き出します", onclick:exportKarte }),
+      h("button", { class:"btn sm danger", text:"削除", onclick:() => deleteClient(kar.id) })),
+    h("div", { class:"k-warn", text:"名前は呼び名・頭文字でも使えます。マイナンバー・口座番号・病歴など、本人を特定できる番号や詳細は入れないでください。記録はこの端末のブラウザの中だけに保存され、サーバーには送られません。" }),
+    statsEl,
+    h("section", { class:"k-card" }, h("div", { class:"k-ch" }, h("h3", { text:"基本メモ" })),
+      fArea(kar, "note", { rows:3, placeholder:"ご依頼の背景、家族構成のメモ、注意点など" }),
+      h("div", { class:"k-grid2" },
+        lab("案件書類のフォルダ（事務所フォルダとは別の場所に）", h("div", { class:"k-row" }, fInput(kar, "folder", { class:"grow", placeholder:"例）D:\\案件書類\\山田" }),
+          h("button", { class:"btn sm", text:"コピー", onclick:() => copyText(kar.folder || "", kar.folder ? "フォルダのパスをコピーしました" : "フォルダが空です") }))),
+        lab("請求書の宛先名（カルテの名前と違うとき）", fInput(kar, "alias", { placeholder:"例）山田太郎" })))),
+    h("section", { class:"k-card" }, h("div", { class:"k-ch" }, h("h3", { text:"未完の宿題" })), todoBox),
+    h("section", { class:"k-card" },
+      h("div", { class:"k-ch" }, h("h3", { text:"面談の記録" }), h("button", { class:"btn sm primary", text:"＋ 面談を追加", onclick:addMeeting })),
+      meets.length ? meets.map(meetingCard) : h("div", { class:"k-empty", text:"まだ面談の記録がありません。「＋ 面談を追加」から、準備マップ・時間・料金・結果をまとめて記録できます" })),
+    docsCard(), invoicesCard()));
+  refreshTop();
+  karteEl.scrollTop = keep;
+}
+
+$("#cNew").onclick = newClient;
+$("#cSearch").oninput = renderClientList;
+document.querySelectorAll(".stab").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$("#clientChip").onclick = () => { if (map && map.clientId) openKarte(map.clientId); };
+$("#docPasteGo").onclick = () => { const t = $("#docPasteText").value; closeModals(); if (t.trim() && kar) pasteDocs(t); };
+$("#cInvImport").onclick = () => $("#cInvFile").click();
+$("#cInvFile").onchange = e => { if (e.target.files[0]) readInvoiceFile(e.target.files[0], null); e.target.value = ""; };
 
 /* ---------- ボタン ---------- */
 $("#sideBtn").onclick = () => setSide(app.classList.contains("side-closed"));
@@ -1294,8 +1855,10 @@ $("#search").oninput = renderList;
 $("#backupBtn").onclick = () => {
   flush();
   const maps = index.map(it => loadMap(it.id)).filter(Boolean);
+  const cl = clients.map(it => loadClient(it.id)).filter(Boolean);
   const d = new Date();
-  download(`mindmap-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`, { app:"mindmap", version:2, maps });
+  download(`mindmap-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`, { app:"mindmap", version:3, maps, clients:cl });
+  toast(cl.length ? "顧客カルテを含むバックアップです。個人情報が入っているので、事務所のGitの外に保管してください" : "バックアップを書き出しました", 5000);
 };
 $("#importBtn").onclick = () => $("#fileInput").click();
 $("#fileInput").onchange = e => { if (e.target.files.length) importFiles(e.target.files); e.target.value = ""; };
@@ -1332,7 +1895,7 @@ $("#zFit").onclick = fit;
 addEventListener("resize", () => { applyView(); nudgeIn(); });
 
 /* ---------- 起動 ---------- */
-loadIndex();
+loadIndex(); loadClients();
 index = index.filter(it => localStorage.getItem(LS_M + it.id));
 if (!index.length) { const m = newMapObj("meeting"); m.title = "面談準備（サンプル）"; writeMap(m); }
 setSide(isMobile() ? false : localStorage.getItem(LS_SIDE) !== "0");
