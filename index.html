@@ -287,6 +287,7 @@
         <button class="btn icon" id="redoBtn" title="やり直す（Ctrl+Y）">↷</button>
         <button class="btn" id="autoBtn" title="ONで左から右へ自動で並べます。ノードをドラッグするとOFFになります">自動整列</button>
         <button class="btn" id="pasteBtn" title="箇条書きのテキストからまとめて作る">貼り付け<span class="wide">で作成</span></button>
+        <button class="btn" id="toKarteBtn" title="この面談を顧客のカルテにつなぐ／結果をカルテに送る">カルテへ</button>
         <button class="btn" id="clientChip" style="display:none" title="この面談のカルテを開く"></button>
         <button class="btn" id="tableBtn" title="課題ごとに、確認・準備・資料を表で見る">課題表</button>
         <button class="btn primary" id="outlineBtn">アウトライン</button>
@@ -348,6 +349,13 @@
       <button class="btn sm" data-close>閉じる</button>
     </div>
     <div class="dlg-body" id="itBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="toKarteModal">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="tkTitle">カルテへ</h2><button class="btn sm" data-close>閉じる</button></div>
+    <div class="dlg-body k-card" id="tkBody" style="border:none"></div>
   </div>
 </div>
 
@@ -2007,6 +2015,97 @@ function openAb() {
   $("#abModal").classList.add("open");
 }
 $("#abBtn").onclick = openAb;
+
+/* ---------- マップ → カルテへ ---------- */
+function mapResultText() {
+  const issues = [];
+  const walk = n => { if (n.kind === "issue") issues.push(n); kids(n.id).forEach(walk); };
+  kids(null).forEach(walk);
+  const lines = [];
+  issues.forEach(is => {
+    lines.push("■ " + is.text.replace(/\s+/g, " "));
+    if (is.note) is.note.split("\n").forEach(l => lines.push("　　" + l));
+    const w = (n, d) => kids(n.id).forEach(c => {
+      if (c.kind === "issue") return;
+      const lab = c.kind ? `[${K(c.kind).label}] ` : "";
+      const box = checkable(c.kind) ? (c.done ? "☑ " : "☐ ") : "";
+      lines.push("　".repeat(d + 1) + "・" + lab + box + c.text.replace(/\s+/g, " "));
+      if (c.note) c.note.split("\n").forEach(l => lines.push("　".repeat(d + 2) + "└ " + l));
+      w(c, d + 1);
+    });
+    w(is, 0);
+  });
+  return lines.join("\n");
+}
+function openToKarte() {
+  if (!map) return;
+  if (editing) finishEdit(true);
+  flush();
+  const body = $("#tkBody"); body.replaceChildren();
+  const c = clientOf(map.clientId);
+  if (!c) return openToKarteLink(body);
+  openToKarteSend(body, loadClient(c.id));
+  $("#toKarteModal").classList.add("open");
+}
+function ensureMeetingFor(cl) {
+  let m = cl.meetings.find(x => x.mapId === map.id);
+  if (!m) { m = { id:uid("mt"), date:isoToday(), start:"", end:"", mode:"対面", fee:"", paid:false, mapId:map.id, summary:"", next:"", todos:[] }; cl.meetings.push(m); }
+  return m;
+}
+function openToKarteLink(body) {
+  $("#tkTitle").textContent = "この面談を顧客につなぐ";
+  const sel1 = h("select", null, h("option", { value:"", text:"顧客を選ぶ…" }), [...clients].sort((a, b) => a.name.localeCompare(b.name, "ja")).map(c => h("option", { value:c.id, text:c.name })));
+  const nm = h("input", { placeholder:"新しい顧客の名前（呼び名・頭文字でも可）" });
+  const done = cl => {
+    ensureMeetingFor(cl); map.clientId = cl.id; save(); flush(); writeClient(cl);
+    updateChip(); renderList(); renderClientList();
+    openToKarte();
+  };
+  body.append(
+    h("p", { text:"このマップは、まだどの顧客にもつながっていません。つなぐと、顧客のカルテに面談の記録が1件でき、あとから結果を送れるようになります。" }),
+    h("div", { class:"k-f" }, h("span", { class:"k-lab", text:"すでにいる顧客につなぐ" }),
+      h("div", { class:"k-row" }, sel1, h("button", { class:"btn primary", text:"つなぐ", onclick:() => { if (!sel1.value) return toast("顧客を選んでください"); const cl = loadClient(sel1.value); if (cl) done(cl); } }))),
+    h("div", { class:"k-f" }, h("span", { class:"k-lab", text:"新しい顧客として作る" }),
+      h("div", { class:"k-row" }, nm, h("button", { class:"btn primary", text:"作ってつなぐ", onclick:() => {
+        const name = nm.value.trim(); if (!name) return toast("名前を入れてください");
+        const cl = normClient({ id:uid("c"), name, meetings:[], docs:[], invoices:[] }); writeClient(cl); done(cl);
+      } }))));
+  $("#toKarteModal").classList.add("open");
+}
+function openToKarteSend(body, cl) {
+  $("#tkTitle").textContent = `「${cl.name}」のカルテへ`;
+  const mine = cl.meetings.find(x => x.mapId === map.id);
+  const msel = h("select", null, cl.meetings.length ? [...cl.meetings].sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(m => h("option", { value:m.id, text:mSummary(m) + (m.mapId === map.id ? "（このマップ）" : "") })) : null, h("option", { value:"", text:"新しい面談記録を作る" }));
+  msel.value = mine ? mine.id : "";
+  const txt = mapResultText();
+  const ta = h("textarea", { rows:10, value:txt || "（課題の種類が付いたノードがありません。ノードを選んで種類を「課題」にすると、課題ごとの状況がここに入ります）" });
+  const open = map.nodes.filter(n => checkable(n.kind) && !n.done && n.text.trim());
+  const checks = open.map(n => ({ n, el:h("input", { type:"checkbox", checked:true }) }));
+  body.append(
+    h("div", { class:"k-f" }, h("span", { class:"k-lab", text:"送り先の面談記録" }), msel),
+    h("div", { class:"k-f" }, h("span", { class:"k-lab", text:"結果・決まったこと欄に追記する内容（書き直せます）" }), ta),
+    h("div", { class:"k-f" }, h("span", { class:"k-lab", text:open.length ? `できていない確認・準備（${open.length}件）：チェックしたものを宿題に追加` : "できていない確認・準備はありません" }),
+      checks.map(({ n, el }) => h("label", { class:"k-todo" }, el, h("span", { text:`[${K(n.kind).label}] ${n.text.replace(/\s+/g, " ")}` })))),
+    h("div", { class:"k-btns", style:"margin-top:12px" },
+      h("button", { class:"btn primary", text:"カルテに送る", onclick:() => {
+        const c2 = loadClient(cl.id); if (!c2) return toast("カルテが見つかりません");
+        let m = c2.meetings.find(x => x.id === msel.value);
+        if (!m) { m = { id:uid("mt"), date:isoToday(), start:"", end:"", mode:"対面", fee:"", paid:false, mapId:map.id, summary:"", next:"", todos:[] }; c2.meetings.push(m); }
+        if (!m.mapId) m.mapId = map.id;
+        const add = ta.value.trim();
+        if (add && !add.startsWith("（課題の種類が付いた")) {
+          const t = new Date(), head = `【マップより ${t.getMonth() + 1}/${t.getDate()}】`;
+          m.summary = (m.summary ? m.summary.replace(/\s+$/, "") + "\n\n" : "") + head + "\n" + add;
+        }
+        let nt = 0;
+        checks.forEach(({ n, el }) => { if (el.checked && !m.todos.some(t => t.text === n.text.trim())) { m.todos.push({ id:uid("t"), text:n.text.trim(), due:"", done:false }); nt++; } });
+        writeClient(c2); karOpen.add(m.id);
+        closeModals(); openKarte(c2.id);
+        toast(`カルテに送りました${nt ? `（宿題 ${nt}件を追加）` : ""}`);
+      } }),
+      h("button", { class:"btn", text:"カルテだけ開く", onclick:() => { closeModals(); openKarte(cl.id); } })));
+}
+$("#toKarteBtn").onclick = openToKarte;
 
 $("#cNew").onclick = newClient;
 $("#cSearch").oninput = renderClientList;
